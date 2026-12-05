@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users &amp; Staff - Nile View Hotel</title>
+  <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" class="container py-4 my-3" tabindex="-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="mb-1">Users &amp; Staff</h1>
+        <p class="text-muted mb-0">Create staff accounts, promote roles, and activate or deactivate users.</p>
+      </div>
+      <button id="create-staff-btn" type="button" class="btn btn-primary">New Staff Account</button>
+    </div>
+
+    <div id="page-alert" aria-live="polite"></div>
+
+    <section class="card mb-4" aria-label="Filter users">
+      <div class="card-body p-3 p-md-4">
+        <form id="users-filter-form" class="row g-3 align-items-end" novalidate>
+          <div class="col-12 col-md-4">
+            <label for="filter-role" class="form-label">Role</label>
+            <select id="filter-role" name="role" class="form-select">
+              <option value="">All roles</option>
+              <option value="Guest">Guest</option>
+              <option value="Receptionist">Receptionist</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="filter-active" class="form-label">Status</label>
+            <select id="filter-active" name="isActive" class="form-select">
+              <option value="">All statuses</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+            <button id="filter-reset-btn" type="button" class="btn btn-outline-secondary">Reset</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Users list">
+      <div class="card-body p-3 p-md-4">
+        <div id="users-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Create staff modal -->
+  <div class="modal fade" id="create-staff-modal" tabindex="-1" aria-labelledby="create-staff-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="create-staff-title">Create Staff Account</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="create-staff-form" novalidate>
+          <div class="modal-body">
+            <div id="create-modal-alert" aria-live="polite"></div>
+            <div class="mb-3">
+              <label for="staff-fullname" class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input id="staff-fullname" name="fullName" type="text" minlength="2" maxlength="100" class="form-control" required>
+              <div class="invalid-feedback">Full name must be 2 to 100 characters.</div>
+            </div>
+            <div class="mb-3">
+              <label for="staff-email" class="form-label">Email <span class="text-danger">*</span></label>
+              <input id="staff-email" name="email" type="email" maxlength="150" class="form-control" required>
+              <div class="invalid-feedback">Please enter a valid email address.</div>
+            </div>
+            <div class="mb-3">
+              <label for="staff-password" class="form-label">Password <span class="text-danger">*</span></label>
+              <input id="staff-password" name="password" type="password" minlength="8" maxlength="64" class="form-control" required>
+              <div class="form-text">At least 8 characters with a letter and a digit.</div>
+              <div class="invalid-feedback">Password must be 8 to 64 characters.</div>
+            </div>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="staff-phone" class="form-label">Phone</label>
+                <input id="staff-phone" name="phone" type="tel" maxlength="20" class="form-control">
+                <div class="invalid-feedback"></div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="staff-role" class="form-label">Role <span class="text-danger">*</span></label>
+                <select id="staff-role" name="role" class="form-select" required>
+                  <option value="Receptionist">Receptionist</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                <div class="invalid-feedback"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="create-staff-submit-btn" type="submit" class="btn btn-primary">Create Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit user modal -->
+  <div class="modal fade" id="edit-user-modal" tabindex="-1" aria-labelledby="edit-user-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="edit-user-title">Edit User</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="edit-user-form" novalidate>
+          <div class="modal-body">
+            <div id="edit-modal-alert" aria-live="polite"></div>
+            <div class="mb-3">
+              <label for="edit-email" class="form-label">Email</label>
+              <input id="edit-email" type="email" class="form-control" disabled>
+            </div>
+            <div class="mb-3">
+              <label for="edit-fullname" class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input id="edit-fullname" name="fullName" type="text" minlength="2" maxlength="100" class="form-control" required>
+              <div class="invalid-feedback">Full name must be 2 to 100 characters.</div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label for="edit-phone" class="form-label">Phone</label>
+                <input id="edit-phone" name="phone" type="tel" maxlength="20" class="form-control">
+                <div class="invalid-feedback"></div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="edit-role" class="form-label">Role <span class="text-danger">*</span></label>
+                <select id="edit-role" name="role" class="form-select" required>
+                  <option value="Guest">Guest</option>
+                  <option value="Receptionist">Receptionist</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                <div class="invalid-feedback"></div>
+              </div>
+            </div>
+            <div class="form-check">
+              <input id="edit-active" name="isActive" type="checkbox" class="form-check-input">
+              <label for="edit-active" class="form-check-label">Account active</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="edit-user-submit-btn" type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="../assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="../js/pages/admin/users.js"></script>
+</body>
+</html>

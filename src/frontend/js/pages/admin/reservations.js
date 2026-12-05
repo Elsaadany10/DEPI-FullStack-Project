@@ -35,6 +35,12 @@ async function init() {
 
   layout.render({ activeKey: 'reservations', title: 'Reservations' });
 
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialStatus = initialParams.get('status');
+  if (initialStatus) {
+    elements.filterStatus.value = initialStatus;
+  }
+
   if (window.bootstrap?.Modal && elements.modalElement) {
     detailsModal = new window.bootstrap.Modal(elements.modalElement);
   }
