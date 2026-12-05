@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home - Nile View Hotel</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" tabindex="-1">
+    <!-- Hero + Glassmorphic Booking Bar -->
+    <section class="hotel-hero py-5">
+      <div class="container py-3 py-lg-4">
+        <div class="row align-items-center g-4 mb-4">
+          <div class="col-12 col-lg-8">
+            <div class="hero-stars mb-3">
+              <span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+              <span id="hero-stars-label">5.0 · Five-Star Luxury Hotel</span>
+            </div>
+            <div class="hero-eyebrow d-block" id="hero-eyebrow">FIVE-STAR LUXURY ON THE NILE CORNICHE</div>
+            <h1 class="display-5 fw-bold mb-3" id="hero-title">Timeless Elegance Overlooking the Nile</h1>
+            <p class="lead opacity-90 mb-4" id="hero-subtitle">
+              Wake to golden river horizons, curated Egyptian hospitality, and refined suites crafted for serenity.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="#rooms-showcase" class="btn btn-accent" id="hero-cta-rooms">Explore Suites</a>
+              <a href="#dining" class="btn btn-outline-light" id="hero-cta-dining">Culinary Experiences</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="booking-bar-glass p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0" id="search-title">Reserve Your Stay</h2>
+          </div>
+          <form id="home-search-form" class="row g-3 align-items-end" novalidate>
+            <div class="col-12 col-lg-7">
+              <div id="home-date-picker"></div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+              <label for="search-guests" class="form-label fw-semibold small" id="search-guests-label">Guests</label>
+              <select id="search-guests" name="guests" class="form-select"></select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3 d-grid">
+              <button type="submit" class="btn btn-primary py-2" id="search-submit-btn">Check Availability</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Rooms -->
+    <section id="rooms-showcase" class="container py-5" aria-labelledby="featured-heading">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <span class="section-eyebrow" id="rooms-eyebrow">ACCOMMODATIONS</span>
+          <h2 id="featured-heading" class="mb-2">Rooms &amp; Signature Suites</h2>
+          <div class="gold-rule mb-2"></div>
+          <p class="text-muted mb-0" id="rooms-subtitle">Thoughtfully appointed spaces pairing handcrafted woodwork with serene Nile and skyline vistas.</p>
+        </div>
+        <a href="rooms.html" class="btn btn-outline-primary" id="browse-all-btn">Browse All Rooms</a>
+      </div>
+
+      <div id="page-alert" aria-live="polite"></div>
+      <div id="featured-rooms-container" class="row g-4"></div>
+    </section>
+
+    <!-- Hotel Info & Amenities -->
+    <section id="hotel-info" class="section-alt py-5" aria-labelledby="info-heading">
+      <div class="container py-2" id="hotel-info-content"></div>
+    </section>
+
+    <!-- Dining & Gastronomy -->
+    <section id="dining" class="container py-5" aria-labelledby="dining-heading">
+      <div id="dining-content"></div>
+    </section>
+  </main>
+
+  <!-- Curated Menu Modal -->
+  <div class="modal fade" id="dining-menu-modal" tabindex="-1" aria-labelledby="dining-menu-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="dining-menu-title">Menu</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="dining-menu-body"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="menu-close-btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reserve a Table Modal -->
+  <div class="modal fade" id="dining-reserve-modal" tabindex="-1" aria-labelledby="dining-reserve-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="dining-reserve-title">Reserve a Table</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="dining-reserve-form" novalidate>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="table-date" class="form-label" id="table-date-label">Date</label>
+                <input id="table-date" type="date" class="form-control" required>
+                <div class="invalid-feedback">Please select a date.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="table-time" class="form-label" id="table-time-label">Preferred Time</label>
+                <select id="table-time" class="form-select" required>
+                  <option value="18:30">18:30</option>
+                  <option value="19:30" selected>19:30</option>
+                  <option value="20:30">20:30</option>
+                  <option value="21:30">21:30</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="table-party" class="form-label" id="table-party-label">Party Size</label>
+                <input id="table-party" type="number" min="1" max="12" value="2" class="form-control" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="table-name" class="form-label" id="table-name-label">Guest Name</label>
+                <input id="table-name" type="text" minlength="2" maxlength="80" class="form-control" required>
+              </div>
+              <div class="col-12">
+                <label for="table-notes" class="form-label" id="table-notes-label">Dietary or Seating Notes</label>
+                <input id="table-notes" type="text" maxlength="200" class="form-control">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="table-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-accent" id="table-confirm-btn">Confirm Table Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/pages/index.js"></script>
+</body>
+</html>

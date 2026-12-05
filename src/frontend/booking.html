@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm Booking - Nile View Hotel</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" class="container py-4 my-3" tabindex="-1">
+    <div class="mb-3">
+      <a id="back-to-search-link" href="rooms.html" class="btn btn-outline-secondary btn-sm">Back to Search</a>
+    </div>
+
+    <h1 class="mb-1" id="booking-page-title">Confirm Your Booking</h1>
+    <div class="gold-rule mb-2"></div>
+    <p class="text-muted mb-4" id="booking-page-subtitle">Review your stay details and confirm to receive your instant reservation code.</p>
+
+    <div id="page-alert" aria-live="polite"></div>
+    <div id="booking-content"></div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/pages/booking.js"></script>
+</body>
+</html>
