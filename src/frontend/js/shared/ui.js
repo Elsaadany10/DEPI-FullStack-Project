@@ -1,3 +1,5 @@
+import { getLang, t } from './i18n.js';
+
 export function escapeHtml(text) {
   if (text === null || text === undefined) {
     return '';
@@ -22,7 +24,7 @@ export function showAlert(container, type, message) {
   container.innerHTML = `
     <div class="alert alert-${variant} alert-dismissible fade show" role="alert">
       <span>${escapeHtml(message)}</span>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${escapeHtml(t('ui.close'))}"></button>
     </div>
   `;
 }
@@ -51,18 +53,18 @@ export function toast(type, message) {
   toastEl.innerHTML = `
     <div class="d-flex">
       <div class="toast-body">${escapeHtml(message)}</div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="${escapeHtml(t('ui.close'))}"></button>
     </div>
   `;
 
   host.appendChild(toastEl);
 
   if (window.bootstrap?.Toast) {
-    const instance = new window.bootstrap.Toast(toastEl, { delay: 3500 });
+    const instance = new window.bootstrap.Toast(toastEl, { delay: 3800 });
     toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
     instance.show();
   } else {
-    setTimeout(() => toastEl.remove(), 3500);
+    setTimeout(() => toastEl.remove(), 3800);
   }
 }
 
@@ -76,7 +78,7 @@ export function setLoading(container, on) {
     container.innerHTML = `
       <div class="d-flex align-items-center justify-content-center py-4 text-muted">
         <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
-        <span>Loading...</span>
+        <span>${escapeHtml(t('ui.loading'))}</span>
       </div>
     `;
   } else {
@@ -136,9 +138,9 @@ export function showFieldErrors(form, errors) {
 
 export function confirm(message, options = {}) {
   const {
-    title = 'Please confirm',
-    confirmText = 'Confirm',
-    cancelText = 'Cancel',
+    title = t('ui.pleaseConfirm'),
+    confirmText = t('ui.confirm'),
+    cancelText = t('ui.cancel'),
     danger = false
   } = options;
 
@@ -155,7 +157,7 @@ export function confirm(message, options = {}) {
         <div class="modal-content">
           <div class="modal-header">
             <h2 class="modal-title h5" id="app-confirm-title"></h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${escapeHtml(t('ui.close'))}"></button>
           </div>
           <div class="modal-body">
             <p id="app-confirm-message" class="mb-0"></p>
@@ -234,7 +236,7 @@ export function setButtonBusy(button, on) {
       button.dataset.originalText = button.textContent || '';
     }
     button.disabled = true;
-    button.textContent = 'Saving...';
+    button.textContent = t('ui.saving');
   } else {
     button.disabled = false;
     if (button.dataset.originalText !== undefined) {
@@ -245,13 +247,15 @@ export function setButtonBusy(button, on) {
 
 export function formatMoney(n) {
   const num = Number(n);
+  const currency = getLang() === 'ar' ? 'ج.م' : 'EGP';
   if (Number.isNaN(num)) {
-    return 'EGP 0.00';
+    return getLang() === 'ar' ? `0.00 ${currency}` : `${currency} 0.00`;
   }
-  return `EGP ${num.toLocaleString('en-US', {
+  const formatted = num.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  })}`;
+  });
+  return getLang() === 'ar' ? `${formatted} ${currency}` : `${currency} ${formatted}`;
 }
 
 export function formatDate(s) {
@@ -264,7 +268,8 @@ export function formatDate(s) {
     return String(s);
   }
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.toLocaleDateString('en-GB', {
+  const locale = getLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+  return date.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric'
@@ -274,5 +279,6 @@ export function formatDate(s) {
 export function statusBadge(status) {
   const clean = String(status || '').trim();
   const slug = clean.toLowerCase();
-  return `<span class="badge status-badge status-${escapeHtml(slug)}">${escapeHtml(clean)}</span>`;
+  const label = t(`status.${clean}`) === `status.${clean}` ? clean : t(`status.${clean}`);
+  return `<span class="badge status-badge status-${escapeHtml(slug)}">${escapeHtml(label)}</span>`;
 }

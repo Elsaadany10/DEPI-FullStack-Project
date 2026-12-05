@@ -1,9 +1,15 @@
 import { api } from '../shared/api.js';
 import * as auth from '../shared/auth.js';
-import * as ui from '../shared/ui.js';
+import { onLangChange, t } from '../shared/i18n.js';
 import * as layout from '../shared/layout.js';
+import * as ui from '../shared/ui.js';
 
 const elements = {
+  title: document.getElementById('login-title'),
+  subtitle: document.getElementById('login-subtitle'),
+  emailLabel: document.getElementById('login-email-label'),
+  passwordLabel: document.getElementById('login-password-label'),
+  newGuest: document.getElementById('login-new-guest'),
   form: document.getElementById('login-form'),
   email: document.getElementById('login-email'),
   password: document.getElementById('login-password'),
@@ -45,19 +51,32 @@ function redirectAfterAuth(user) {
   }
 }
 
+function renderStaticTexts() {
+  elements.title.textContent = t('auth.loginTitle');
+  elements.subtitle.textContent = t('auth.loginSubtitle');
+  elements.emailLabel.innerHTML = `${ui.escapeHtml(t('auth.email'))} <span class="text-danger">*</span>`;
+  elements.passwordLabel.innerHTML = `${ui.escapeHtml(t('auth.password'))} <span class="text-danger">*</span>`;
+  elements.submitBtn.textContent = t('auth.loginBtn');
+  elements.submitBtn.dataset.originalText = t('auth.loginBtn');
+  elements.newGuest.textContent = t('auth.newGuest');
+  elements.registerLink.textContent = t('auth.createAccountLink');
+}
+
 function init() {
   if (auth.isLoggedIn()) {
     redirectAfterAuth(auth.getUser());
     return;
   }
 
-  layout.render({ activeKey: 'login', title: 'Login' });
+  layout.render({ activeKey: 'login', title: t('nav.login') });
+  renderStaticTexts();
 
   const returnUrl = getSafeReturnUrl();
   if (returnUrl && elements.registerLink) {
     elements.registerLink.href = `register.html?returnUrl=${encodeURIComponent(returnUrl)}`;
   }
 
+  onLangChange(() => renderStaticTexts());
   elements.form.addEventListener('submit', onSubmit);
 }
 

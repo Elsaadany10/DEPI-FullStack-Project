@@ -46,4 +46,11 @@ Published by P4 (`T2.05`, Section 7.7). All page scripts import from `js/shared/
 - `escapeHtml(text)`: Escapes HTML special characters to prevent XSS when building markup.
 
 ## 5. `layout.js`
-- `render({ activeKey, title })`: Sets `document.title`, adds the skip-to-content link, renders the role-aware navbar (Visitor, Guest, Receptionist, Admin) and footer, and wires the logout button.
+- `render({ activeKey, title })`: Sets `document.title`, adds the skip-to-content link, renders the role-aware navbar (Visitor, Guest, Receptionist, Admin) with the `EN | عربي` language toggle and footer, and wires logout and language switching.
+
+## 6. `i18n.js`
+- `getLang()`, `setLang(lang)`, `toggleLang()`, `isRtl()`, `applyDocumentLang()`, `onLangChange(cb)`: Manages `hm_lang` (`'en'` | `'ar'`), sets `<html lang dir>`, and swaps `bootstrap.min.css` / `bootstrap.rtl.min.css`.
+- `t(key, vars?)`, `localizeRoomType(rt)`, `formatDisplayDate(iso)`, `formatNights(n)`, `formatGuestsLabel(n)`: Complete EN/AR hospitality copy and localized date/plural helpers.
+
+## 7. `date-picker.js`
+- `createDateRangePicker({ container, checkInName, checkOutName, checkInValue, checkOutValue, allowPast, maxNights, compact, onChange })`: Custom dual/single-month date range picker with formatted date pills, night-count badge, range preview, RTL/LTR navigation, and synced hidden inputs.

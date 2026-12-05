@@ -1,9 +1,19 @@
 import { api } from '../shared/api.js';
 import * as auth from '../shared/auth.js';
-import * as ui from '../shared/ui.js';
+import { onLangChange, t } from '../shared/i18n.js';
 import * as layout from '../shared/layout.js';
+import * as ui from '../shared/ui.js';
 
 const elements = {
+  title: document.getElementById('reg-title'),
+  subtitle: document.getElementById('reg-subtitle'),
+  fullNameLabel: document.getElementById('reg-fullname-label'),
+  phoneLabel: document.getElementById('reg-phone-label'),
+  phoneHelp: document.getElementById('reg-phone-help'),
+  emailLabel: document.getElementById('reg-email-label'),
+  passwordLabel: document.getElementById('reg-password-label'),
+  passwordHelp: document.getElementById('reg-password-help'),
+  already: document.getElementById('reg-already'),
   form: document.getElementById('register-form'),
   fullName: document.getElementById('reg-fullname'),
   phone: document.getElementById('reg-phone'),
@@ -33,19 +43,36 @@ function getSafeReturnUrl() {
   return null;
 }
 
+function renderStaticTexts() {
+  elements.title.textContent = t('auth.regTitle');
+  elements.subtitle.textContent = t('auth.regSubtitle');
+  elements.fullNameLabel.innerHTML = `${ui.escapeHtml(t('auth.fullName'))} <span class="text-danger">*</span>`;
+  elements.phoneLabel.textContent = t('auth.phone');
+  elements.phoneHelp.textContent = t('auth.phoneHelp');
+  elements.emailLabel.innerHTML = `${ui.escapeHtml(t('auth.email'))} <span class="text-danger">*</span>`;
+  elements.passwordLabel.innerHTML = `${ui.escapeHtml(t('auth.password'))} <span class="text-danger">*</span>`;
+  elements.passwordHelp.textContent = t('auth.passwordHelp');
+  elements.submitBtn.textContent = t('auth.regBtn');
+  elements.submitBtn.dataset.originalText = t('auth.regBtn');
+  elements.already.textContent = t('auth.alreadyRegistered');
+  elements.loginLink.textContent = t('auth.signInLink');
+}
+
 function init() {
   if (auth.isLoggedIn()) {
     window.location.href = getSafeReturnUrl() || 'rooms.html';
     return;
   }
 
-  layout.render({ activeKey: 'register', title: 'Register' });
+  layout.render({ activeKey: 'register', title: t('nav.register') });
+  renderStaticTexts();
 
   const returnUrl = getSafeReturnUrl();
   if (returnUrl && elements.loginLink) {
     elements.loginLink.href = `login.html?returnUrl=${encodeURIComponent(returnUrl)}`;
   }
 
+  onLangChange(() => renderStaticTexts());
   elements.form.addEventListener('submit', onSubmit);
 }
 

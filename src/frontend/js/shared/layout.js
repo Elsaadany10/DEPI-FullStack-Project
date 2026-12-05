@@ -1,4 +1,5 @@
 import { getUser, logout } from './auth.js';
+import { applyDocumentLang, getLang, onLangChange, t, toggleLang } from './i18n.js';
 import { escapeHtml } from './ui.js';
 
 function getBasePrefix() {
@@ -8,52 +9,73 @@ function getBasePrefix() {
 function getNavItems(role, prefix) {
   if (role === 'Admin') {
     return [
-      { key: 'dashboard', label: 'Dashboard', href: `${prefix}admin/dashboard.html` },
-      { key: 'reservations', label: 'Reservations', href: `${prefix}admin/reservations.html` },
-      { key: 'room-types', label: 'Room types', href: `${prefix}admin/room-types.html` },
-      { key: 'rooms', label: 'Rooms', href: `${prefix}admin/rooms.html` },
-      { key: 'users', label: 'Users', href: `${prefix}admin/users.html` }
+      { key: 'dashboard', label: t('nav.dashboard'), href: `${prefix}admin/dashboard.html` },
+      { key: 'reservations', label: t('nav.reservations'), href: `${prefix}admin/reservations.html` },
+      { key: 'room-types', label: t('nav.roomTypes'), href: `${prefix}admin/room-types.html` },
+      { key: 'rooms', label: t('nav.rooms'), href: `${prefix}admin/rooms.html` },
+      { key: 'users', label: t('nav.users'), href: `${prefix}admin/users.html` }
     ];
   }
 
   if (role === 'Receptionist') {
     return [
-      { key: 'dashboard', label: 'Dashboard', href: `${prefix}admin/dashboard.html` },
-      { key: 'reservations', label: 'Reservations', href: `${prefix}admin/reservations.html` },
-      { key: 'rooms', label: 'Rooms', href: `${prefix}admin/rooms.html` }
+      { key: 'dashboard', label: t('nav.dashboard'), href: `${prefix}admin/dashboard.html` },
+      { key: 'reservations', label: t('nav.reservations'), href: `${prefix}admin/reservations.html` },
+      { key: 'rooms', label: t('nav.rooms'), href: `${prefix}admin/rooms.html` }
     ];
   }
 
   if (role === 'Guest') {
     return [
-      { key: 'home', label: 'Home', href: `${prefix}index.html` },
-      { key: 'rooms', label: 'Rooms', href: `${prefix}rooms.html` },
-      { key: 'my-reservations', label: 'My reservations', href: `${prefix}my-reservations.html` }
+      { key: 'home', label: t('nav.home'), href: `${prefix}index.html` },
+      { key: 'rooms', label: t('nav.rooms'), href: `${prefix}rooms.html` },
+      { key: 'hotel-info', label: t('nav.hotelInfo'), href: `${prefix}index.html#hotel-info` },
+      { key: 'dining', label: t('nav.dining'), href: `${prefix}index.html#dining` },
+      { key: 'my-reservations', label: t('nav.myReservations'), href: `${prefix}my-reservations.html` }
     ];
   }
 
   return [
-    { key: 'home', label: 'Home', href: `${prefix}index.html` },
-    { key: 'rooms', label: 'Rooms', href: `${prefix}rooms.html` },
-    { key: 'login', label: 'Login', href: `${prefix}login.html` },
-    { key: 'register', label: 'Register', href: `${prefix}register.html` }
+    { key: 'home', label: t('nav.home'), href: `${prefix}index.html` },
+    { key: 'rooms', label: t('nav.rooms'), href: `${prefix}rooms.html` },
+    { key: 'hotel-info', label: t('nav.hotelInfo'), href: `${prefix}index.html#hotel-info` },
+    { key: 'dining', label: t('nav.dining'), href: `${prefix}index.html#dining` },
+    { key: 'login', label: t('nav.login'), href: `${prefix}login.html` },
+    { key: 'register', label: t('nav.register'), href: `${prefix}register.html` }
   ];
 }
 
-export function render({ activeKey = '', title = 'Nile View Hotel' } = {}) {
-  document.title = `${title} - Nile View Hotel`;
+const CREST_SVG = `
+  <span class="brand-crest" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+    </svg>
+  </span>
+`;
+
+let lastRenderOptions = { activeKey: '', title: '' };
+let langSubscribed = false;
+
+export function render({ activeKey = '', title = '' } = {}) {
+  lastRenderOptions = { activeKey, title };
+  applyDocumentLang();
+
+  const resolvedTitle = title || t('brand');
+  document.title = `${resolvedTitle} - ${t('brand')}`;
+
   const prefix = getBasePrefix();
   const user = getUser();
   const role = user?.role || null;
   const items = getNavItems(role, prefix);
 
-  if (!document.querySelector('.skip-link')) {
-    const skip = document.createElement('a');
+  let skip = document.querySelector('.skip-link');
+  if (!skip) {
+    skip = document.createElement('a');
     skip.href = '#main-content';
     skip.className = 'skip-link';
-    skip.textContent = 'Skip to content';
     document.body.prepend(skip);
   }
+  skip.textContent = t('skip.content');
 
   const brandHref = role === 'Admin' || role === 'Receptionist'
     ? `${prefix}admin/dashboard.html`
@@ -76,23 +98,38 @@ export function render({ activeKey = '', title = 'Nile View Hotel' } = {}) {
           ${escapeHtml(user.fullName)} (${escapeHtml(user.role)})
         </button>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="user-menu-btn">
-          <li><button type="button" class="dropdown-item text-danger" id="nav-logout-btn">Logout</button></li>
+          <li><button type="button" class="dropdown-item text-danger" id="nav-logout-btn">${escapeHtml(t('nav.logout'))}</button></li>
         </ul>
       </li>
     `
     : '';
 
+  const langBtnHtml = `
+    <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+      <button type="button"
+              id="nav-lang-toggle"
+              class="btn btn-sm lang-toggle-btn"
+              aria-label="${escapeHtml(t('lang.switchAria'))}">
+        ${getLang() === 'en' ? 'EN | عربي' : 'عربي | EN'}
+      </button>
+    </li>
+  `;
+
   const navbarHtml = `
-    <header>
+    <header class="sticky-top">
       <nav class="navbar navbar-expand-lg navbar-dark hotel-navbar" aria-label="Main navigation">
         <div class="container">
-          <a class="navbar-brand" href="${brandHref}">Nile View Hotel</a>
+          <a class="navbar-brand" href="${brandHref}">
+            ${CREST_SVG}
+            <span>${escapeHtml(t('brand'))}</span>
+          </a>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
           </button>
           <div class="collapse navbar-collapse" id="main-navbar">
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
               ${navLinksHtml}
+              ${langBtnHtml}
               ${userMenuHtml}
             </ul>
           </div>
@@ -114,10 +151,8 @@ export function render({ activeKey = '', title = 'Nile View Hotel' } = {}) {
   }
   navHost.innerHTML = navbarHtml;
 
-  const logoutBtn = document.getElementById('nav-logout-btn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => logout());
-  }
+  document.getElementById('nav-logout-btn')?.addEventListener('click', () => logout());
+  document.getElementById('nav-lang-toggle')?.addEventListener('click', () => toggleLang());
 
   let footerHost = document.getElementById('app-footer');
   if (!footerHost) {
@@ -126,11 +161,18 @@ export function render({ activeKey = '', title = 'Nile View Hotel' } = {}) {
     document.body.appendChild(footerHost);
   }
   footerHost.innerHTML = `
-    <footer class="hotel-footer py-3 mt-auto">
+    <footer class="hotel-footer py-4 mt-auto">
       <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-        <span>&copy; ${new Date().getFullYear()} Nile View Hotel</span>
-        <span>All prices in EGP &middot; Reservations subject to availability</span>
+        <span>&copy; ${new Date().getFullYear()} ${escapeHtml(t('footer.rights'))}</span>
+        <span>${escapeHtml(t('footer.note'))}</span>
       </div>
     </footer>
   `;
+
+  if (!langSubscribed) {
+    langSubscribed = true;
+    onLangChange(() => {
+      render(lastRenderOptions);
+    });
+  }
 }

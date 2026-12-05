@@ -1,12 +1,20 @@
 import { api } from '../shared/api.js';
-import * as ui from '../shared/ui.js';
+import { createDateRangePicker } from '../shared/date-picker.js';
+import { formatGuestsLabel, formatNights, localizeRoomType, onLangChange, t } from '../shared/i18n.js';
 import * as layout from '../shared/layout.js';
+import * as ui from '../shared/ui.js';
 
 const elements = {
   backLink: document.getElementById('back-to-rooms-link'),
   alert: document.getElementById('page-alert'),
   container: document.getElementById('room-details-container')
 };
+
+let detailsPicker = null;
+let loadedRoomType = null;
+let loadedAvailMatch = null;
+let loadedNights = null;
+let stateDates = { checkIn: '', checkOut: '', guests: 1 };
 
 function toDateInput(date) {
   const y = date.getFullYear();
@@ -16,51 +24,72 @@ function toDateInput(date) {
 }
 
 async function init() {
-  layout.render({ activeKey: 'rooms', title: 'Room Details' });
+  layout.render({ activeKey: 'rooms', title: t('nav.rooms') });
+  elements.backLink.textContent = t('details.back');
 
   const params = new URLSearchParams(window.location.search);
   const id = Number(params.get('id'));
   const checkIn = params.get('checkIn') || '';
   const checkOut = params.get('checkOut') || '';
-  const guests = params.get('guests') || '1';
+  const guests = Number(params.get('guests')) || 1;
+
+  stateDates = { checkIn, checkOut, guests };
 
   if (checkIn && checkOut) {
-    const backParams = new URLSearchParams({ checkIn, checkOut, guests });
+    const backParams = new URLSearchParams({ checkIn, checkOut, guests: String(guests) });
     elements.backLink.href = `rooms.html?${backParams.toString()}`;
   }
 
+  onLangChange(() => {
+    elements.backLink.textContent = t('details.back');
+    if (loadedRoomType) {
+      const current = detailsPicker ? detailsPicker.getDates() : stateDates;
+      const guestEl = document.getElementById('book-guests');
+      const currentGuests = guestEl ? Number(guestEl.value) : stateDates.guests;
+      renderDetails(loadedRoomType, loadedAvailMatch, loadedNights, current.checkIn, current.checkOut, currentGuests);
+    }
+  });
+
   if (!id || Number.isNaN(id)) {
-    ui.showAlert(elements.alert, 'danger', 'Room type not found.');
-    ui.showEmpty(elements.container, 'No room type was selected.', '<a href="rooms.html" class="btn btn-primary btn-sm">Browse Rooms</a>');
+    ui.showAlert(elements.alert, 'danger', t('ui.notFound'));
+    ui.showEmpty(
+      elements.container,
+      t('details.noSelection'),
+      `<a href="rooms.html" class="btn btn-primary btn-sm">${ui.escapeHtml(t('details.browseRooms'))}</a>`
+    );
     return;
   }
 
-  await loadDetails(id, checkIn, checkOut, Number(guests) || 1);
+  await loadDetails(id, checkIn, checkOut, guests);
 }
 
 async function loadDetails(id, checkIn, checkOut, guests) {
   ui.setLoading(elements.container, true);
 
   try {
-    const roomType = await api.get(`room-types/${id}`);
-    let availabilityMatch = null;
-    let nights = null;
+    loadedRoomType = await api.get(`room-types/${id}`);
+    loadedAvailMatch = null;
+    loadedNights = null;
 
     if (checkIn && checkOut) {
       try {
         const availability = await api.get('availability', { checkIn, checkOut, guests });
-        nights = availability.nights;
-        availabilityMatch = availability.results.find((r) => r.roomTypeId === id) || null;
+        loadedNights = availability.nights;
+        loadedAvailMatch = availability.results.find((r) => r.roomTypeId === id) || null;
       } catch {
-        // Keep room type visible even if dates in query string are invalid.
+        // Keep room type visible if query dates are invalid.
       }
     }
 
-    renderDetails(roomType, availabilityMatch, nights, checkIn, checkOut, guests);
+    renderDetails(loadedRoomType, loadedAvailMatch, loadedNights, checkIn, checkOut, guests);
   } catch (err) {
     elements.container.innerHTML = '';
     if (err.status === 404) {
-      ui.showEmpty(elements.container, 'Not found.', '<a href="rooms.html" class="btn btn-primary btn-sm">Back to Rooms</a>');
+      ui.showEmpty(
+        elements.container,
+        t('ui.notFound'),
+        `<a href="rooms.html" class="btn btn-primary btn-sm">${ui.escapeHtml(t('details.browseRooms'))}</a>`
+      );
     } else {
       ui.showAlert(elements.alert, 'danger', err.message || 'Failed to load room details.');
     }
@@ -76,29 +105,38 @@ function renderDetails(rt, availabilityMatch, nights, checkIn, checkOut, guests)
 
   const defaultIn = checkIn || toDateInput(today);
   const defaultOut = checkOut || toDateInput(tomorrow);
-  const name = ui.escapeHtml(rt.name);
-  const desc = ui.escapeHtml(rt.description || 'Comfortable accommodation at Nile View Hotel.');
+  const selectedGuests = Math.min(Math.max(guests || 1, 1), rt.maxGuests);
+
+  const loc = localizeRoomType(rt);
+  const name = ui.escapeHtml(loc.name);
+  const desc = ui.escapeHtml(loc.description || '');
 
   const imgHtml = rt.imageUrl
-    ? `<img src="${ui.escapeHtml(rt.imageUrl)}" alt="${name}" class="card-img-top room-card-img">`
+    ? `<div class="card-img-wrap"><img src="${ui.escapeHtml(rt.imageUrl)}" alt="${name}" class="room-card-img"></div>`
     : `<div class="room-card-placeholder">${name}</div>`;
 
   let availabilityBox = '';
   if (availabilityMatch) {
     const isSoldOut = availabilityMatch.availableRooms <= 0;
     const badge = isSoldOut
-      ? '<span class="badge status-badge status-cancelled">Sold out for selected dates</span>'
-      : `<span class="badge status-badge status-available">${availabilityMatch.availableRooms} room(s) available</span>`;
+      ? `<span class="badge status-badge status-cancelled">${ui.escapeHtml(t('details.soldOutBox'))}</span>`
+      : `<span class="badge status-badge status-available">${ui.escapeHtml(t('details.availableBox', { count: availabilityMatch.availableRooms }))}</span>`;
 
     availabilityBox = `
       <div class="alert alert-light border mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>${badge}</div>
-          <div class="fw-semibold tabular-nums">${nights} night(s): ${ui.escapeHtml(ui.formatMoney(availabilityMatch.totalPrice))}</div>
+          <div class="fw-semibold tabular-nums">${ui.escapeHtml(formatNights(nights))}: ${ui.escapeHtml(ui.formatMoney(availabilityMatch.totalPrice))}</div>
         </div>
       </div>
     `;
   }
+
+  const guestOptions = Array.from({ length: rt.maxGuests }, (_, i) => {
+    const n = i + 1;
+    const selected = n === selectedGuests ? ' selected' : '';
+    return `<option value="${n}"${selected}>${ui.escapeHtml(formatGuestsLabel(n))}</option>`;
+  }).join('');
 
   elements.container.innerHTML = `
     <div class="row g-4">
@@ -107,10 +145,11 @@ function renderDetails(rt, availabilityMatch, nights, checkIn, checkOut, guests)
           ${imgHtml}
           <div class="card-body p-3 p-md-4">
             <h1 class="mb-2">${name}</h1>
-            <p class="text-muted mb-3">${desc}</p>
+            <div class="gold-rule mb-3"></div>
+            <p class="text-muted mb-4">${desc}</p>
             <div class="d-flex flex-wrap align-items-center gap-3">
-              <span class="price-pill">${ui.escapeHtml(ui.formatMoney(rt.pricePerNight))} / night</span>
-              <span><strong>Maximum guests:</strong> ${rt.maxGuests}</span>
+              <span class="price-pill">${ui.escapeHtml(ui.formatMoney(rt.pricePerNight))} / ${ui.escapeHtml(t('ui.perNight'))}</span>
+              <span class="fw-medium">${ui.escapeHtml(t('ui.maxGuests', { count: rt.maxGuests }))}</span>
             </div>
           </div>
         </article>
@@ -118,27 +157,17 @@ function renderDetails(rt, availabilityMatch, nights, checkIn, checkOut, guests)
       <div class="col-12 col-lg-5">
         <div class="card">
           <div class="card-body p-3 p-md-4">
-            <h2 class="h4 mb-3">Reserve This Room Type</h2>
+            <h2 class="h4 mb-3">${ui.escapeHtml(t('details.reserveHeading'))}</h2>
             ${availabilityBox}
             <form id="details-book-form" novalidate>
+              <div class="mb-3" id="details-date-picker"></div>
               <div class="mb-3">
-                <label for="book-check-in" class="form-label">Check-in <span class="text-danger">*</span></label>
-                <input id="book-check-in" name="checkIn" type="date" class="form-control" value="${ui.escapeHtml(defaultIn)}" required>
-                <div class="invalid-feedback">Please select a check-in date.</div>
-              </div>
-              <div class="mb-3">
-                <label for="book-check-out" class="form-label">Check-out <span class="text-danger">*</span></label>
-                <input id="book-check-out" name="checkOut" type="date" class="form-control" value="${ui.escapeHtml(defaultOut)}" required>
-                <div class="invalid-feedback">Please select a check-out date.</div>
-              </div>
-              <div class="mb-3">
-                <label for="book-guests" class="form-label">Number of guests <span class="text-danger">*</span></label>
-                <input id="book-guests" name="guests" type="number" min="1" max="${rt.maxGuests}" class="form-control" value="${Math.min(guests, rt.maxGuests)}" required>
-                <div class="form-text">Up to ${rt.maxGuests} guest(s) allowed.</div>
-                <div class="invalid-feedback">Enter between 1 and ${rt.maxGuests} guests.</div>
+                <label for="book-guests" class="form-label fw-semibold small">${ui.escapeHtml(t('booking.guestsLabel'))} <span class="text-danger">*</span></label>
+                <select id="book-guests" name="guests" class="form-select" required>${guestOptions}</select>
+                <div class="form-text">${ui.escapeHtml(t('ui.maxGuests', { count: rt.maxGuests }))}</div>
               </div>
               <div class="d-grid">
-                <button type="submit" class="btn btn-accent">Book Now</button>
+                <button type="submit" class="btn btn-accent">${ui.escapeHtml(t('ui.bookNow'))}</button>
               </div>
             </form>
           </div>
@@ -146,6 +175,17 @@ function renderDetails(rt, availabilityMatch, nights, checkIn, checkOut, guests)
       </div>
     </div>
   `;
+
+  detailsPicker?.destroy();
+  detailsPicker = createDateRangePicker({
+    container: document.getElementById('details-date-picker'),
+    checkInName: 'checkIn',
+    checkOutName: 'checkOut',
+    checkInValue: defaultIn,
+    checkOutValue: defaultOut,
+    compact: true,
+    maxNights: 30
+  });
 
   const img = elements.container.querySelector('img.room-card-img');
   if (img) {
@@ -157,18 +197,19 @@ function renderDetails(rt, availabilityMatch, nights, checkIn, checkOut, guests)
     });
   }
 
-  const form = document.getElementById('details-book-form');
-  form.addEventListener('submit', (event) => {
+  document.getElementById('details-book-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    form.classList.add('was-validated');
-    if (!form.checkValidity()) {
+    detailsPicker?.clearError();
+    const dates = detailsPicker.getDates();
+    if (!dates.checkIn || !dates.checkOut || dates.checkOut <= dates.checkIn) {
+      detailsPicker.setError(t('picker.selectCheckOut'));
       return;
     }
 
     const query = new URLSearchParams({
       roomTypeId: String(rt.id),
-      checkIn: document.getElementById('book-check-in').value,
-      checkOut: document.getElementById('book-check-out').value,
+      checkIn: dates.checkIn,
+      checkOut: dates.checkOut,
       guests: document.getElementById('book-guests').value
     });
 

@@ -1,12 +1,18 @@
 import { api } from '../shared/api.js';
 import * as auth from '../shared/auth.js';
-import * as ui from '../shared/ui.js';
+import { localizeRoomType, onLangChange, t } from '../shared/i18n.js';
 import * as layout from '../shared/layout.js';
+import * as ui from '../shared/ui.js';
 
 const elements = {
+  title: document.getElementById('my-res-title'),
+  subtitle: document.getElementById('my-res-subtitle'),
+  bookBtn: document.getElementById('my-res-book-btn'),
   alert: document.getElementById('page-alert'),
   container: document.getElementById('my-reservations-container')
 };
+
+let cachedReservations = null;
 
 function getTodayIso() {
   const now = new Date();
@@ -16,14 +22,29 @@ function getTodayIso() {
   return `${y}-${m}-${d}`;
 }
 
+function renderStaticTexts() {
+  elements.title.textContent = t('myRes.title');
+  elements.subtitle.textContent = t('myRes.subtitle');
+  elements.bookBtn.textContent = t('myRes.bookNew');
+}
+
 async function init() {
   if (!auth.requireLogin()) {
     return;
   }
 
-  layout.render({ activeKey: 'my-reservations', title: 'My Reservations' });
+  layout.render({ activeKey: 'my-reservations', title: t('myRes.title') });
+  renderStaticTexts();
 
   elements.container.addEventListener('click', onTableClick);
+
+  onLangChange(() => {
+    renderStaticTexts();
+    if (cachedReservations !== null) {
+      renderReservations(cachedReservations);
+    }
+  });
+
   await loadReservations();
 }
 
@@ -32,8 +53,8 @@ async function loadReservations() {
   ui.setLoading(elements.container, true);
 
   try {
-    const reservations = await api.get('reservations/my');
-    renderReservations(reservations);
+    cachedReservations = await api.get('reservations/my');
+    renderReservations(cachedReservations);
   } catch (err) {
     elements.container.innerHTML = '';
     ui.showAlert(elements.alert, 'danger', err.message || 'Could not load your reservations.');
@@ -46,8 +67,8 @@ function renderReservations(reservations) {
   if (!reservations || reservations.length === 0) {
     ui.showEmpty(
       elements.container,
-      'No reservations yet.',
-      '<a href="rooms.html" class="btn btn-primary btn-sm">Find a room</a>'
+      t('myRes.empty'),
+      `<a href="rooms.html" class="btn btn-primary btn-sm">${ui.escapeHtml(t('myRes.findRoom'))}</a>`
     );
     return;
   }
@@ -57,19 +78,19 @@ function renderReservations(reservations) {
   const rowsHtml = reservations.map((res) => {
     const code = ui.escapeHtml(res.reservationCode);
     const roomNum = ui.escapeHtml(res.room?.roomNumber ?? '');
-    const roomType = ui.escapeHtml(res.room?.roomTypeName ?? '');
+    const loc = localizeRoomType({ name: res.room?.roomTypeName ?? '' });
     const canCancel = res.status === 'Confirmed' && res.checkInDate > todayIso;
 
     const actionHtml = canCancel
-      ? `<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel" data-id="${res.id}" data-code="${code}">Cancel</button>`
+      ? `<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel" data-id="${res.id}" data-code="${code}">${ui.escapeHtml(t('myRes.cancelBtn'))}</button>`
       : '<span class="text-muted small">-</span>';
 
     return `
       <tr>
         <td class="fw-semibold">${code}</td>
         <td>
-          <div>${roomType}</div>
-          <div class="small text-muted">Room ${roomNum}</div>
+          <div>${ui.escapeHtml(loc.name)}</div>
+          <div class="small text-muted">#${roomNum}</div>
         </td>
         <td>${ui.escapeHtml(ui.formatDate(res.checkInDate))}</td>
         <td>${ui.escapeHtml(ui.formatDate(res.checkOutDate))}</td>
@@ -89,15 +110,15 @@ function renderReservations(reservations) {
           <table class="table table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Room</th>
-                <th scope="col">Check-in</th>
-                <th scope="col">Check-out</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="text-end">Total</th>
-                <th scope="col" class="text-end">Paid</th>
-                <th scope="col" class="text-end">Balance</th>
-                <th scope="col" class="text-end">Action</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.code'))}</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.room'))}</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.checkIn'))}</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.checkOut'))}</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.status'))}</th>
+                <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.total'))}</th>
+                <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.paid'))}</th>
+                <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.balance'))}</th>
+                <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.action'))}</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -117,9 +138,9 @@ async function onTableClick(event) {
   const id = Number(button.dataset.id);
   const code = button.dataset.code || `#${id}`;
 
-  const confirmed = await ui.confirm(`Cancel reservation ${code}?`, {
-    title: 'Cancel Reservation',
-    confirmText: 'Cancel Reservation',
+  const confirmed = await ui.confirm(t('myRes.cancelPrompt', { code }), {
+    title: t('myRes.cancelTitle'),
+    confirmText: t('myRes.cancelBtn'),
     danger: true
   });
 
@@ -132,7 +153,7 @@ async function onTableClick(event) {
 
   try {
     await api.put(`reservations/${id}/cancel`);
-    ui.toast('success', `Reservation ${code} cancelled.`);
+    ui.toast('success', t('myRes.cancelSuccess', { code }));
     await loadReservations();
   } catch (err) {
     ui.showAlert(elements.alert, 'danger', err.message || 'Could not cancel reservation.');

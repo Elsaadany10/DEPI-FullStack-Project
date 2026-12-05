@@ -1,4 +1,5 @@
 import { TOKEN_KEY, USER_KEY } from './config.js';
+import { t } from './i18n.js';
 
 function getBasePrefix() {
   return window.location.pathname.includes('/admin/') ? '../' : './';
@@ -73,16 +74,16 @@ export function requireRole(...roles) {
 
   const title = document.createElement('h1');
   title.className = 'h4 mb-2';
-  title.textContent = 'Access Denied (403)';
+  title.textContent = t('ui.accessDeniedTitle');
 
   const message = document.createElement('p');
   message.className = 'mb-3';
-  message.textContent = 'You do not have access to this page.';
+  message.textContent = t('ui.accessDeniedMsg');
 
   const homeLink = document.createElement('a');
   homeLink.className = 'btn btn-primary btn-sm';
   homeLink.href = `${getBasePrefix()}index.html`;
-  homeLink.textContent = 'Return Home';
+  homeLink.textContent = t('ui.returnHome');
 
   alert.append(title, message, homeLink);
   wrapper.appendChild(alert);
