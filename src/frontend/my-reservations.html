@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reservations - Nile View Hotel</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" class="container py-4 my-3" tabindex="-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="mb-1">My Reservations</h1>
+        <p class="text-muted mb-0">Track your upcoming stays, payment balances, and cancellations.</p>
+      </div>
+      <a href="rooms.html" class="btn btn-primary">Book a New Stay</a>
+    </div>
+
+    <div id="page-alert" aria-live="polite"></div>
+    <div id="my-reservations-container"></div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/pages/my-reservations.js"></script>
+</body>
+</html>

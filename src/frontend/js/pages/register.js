@@ -1,0 +1,84 @@
+import { api } from '../shared/api.js';
+import * as auth from '../shared/auth.js';
+import * as ui from '../shared/ui.js';
+import * as layout from '../shared/layout.js';
+
+const elements = {
+  form: document.getElementById('register-form'),
+  fullName: document.getElementById('reg-fullname'),
+  phone: document.getElementById('reg-phone'),
+  email: document.getElementById('reg-email'),
+  password: document.getElementById('reg-password'),
+  submitBtn: document.getElementById('register-submit-btn'),
+  alert: document.getElementById('page-alert'),
+  loginLink: document.getElementById('login-link')
+};
+
+function getSafeReturnUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('returnUrl');
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.origin === window.location.origin) {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function init() {
+  if (auth.isLoggedIn()) {
+    window.location.href = getSafeReturnUrl() || 'rooms.html';
+    return;
+  }
+
+  layout.render({ activeKey: 'register', title: 'Register' });
+
+  const returnUrl = getSafeReturnUrl();
+  if (returnUrl && elements.loginLink) {
+    elements.loginLink.href = `login.html?returnUrl=${encodeURIComponent(returnUrl)}`;
+  }
+
+  elements.form.addEventListener('submit', onSubmit);
+}
+
+async function onSubmit(event) {
+  event.preventDefault();
+  elements.alert.innerHTML = '';
+  ui.clearFieldErrors(elements.form);
+  elements.form.classList.add('was-validated');
+
+  if (!elements.form.checkValidity()) {
+    return;
+  }
+
+  ui.setButtonBusy(elements.submitBtn, true);
+
+  try {
+    const data = await api.post('auth/register', {
+      fullName: elements.fullName.value.trim(),
+      email: elements.email.value.trim(),
+      password: elements.password.value,
+      phone: elements.phone.value.trim() || null
+    });
+
+    auth.saveSession(data.token, data.user);
+    window.location.href = getSafeReturnUrl() || 'rooms.html';
+  } catch (err) {
+    ui.showAlert(elements.alert, 'danger', err.message || 'Registration failed.');
+    if (err.errors) {
+      ui.showFieldErrors(elements.form, err.errors);
+    }
+  } finally {
+    ui.setButtonBusy(elements.submitBtn, false);
+  }
+}
+
+init();
