@@ -32,7 +32,7 @@ public static class DbInitializer
         IClock clock,
         IPasswordHasher<User> passwordHasher)
     {
-        if (await db.Users.AnyAsync())
+        if (await db.Users.AnyAsync() || await db.RoomTypes.AnyAsync() || await db.Rooms.AnyAsync())
         {
             return;
         }
