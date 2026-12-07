@@ -1,47 +1,59 @@
 # 6-Member Team GitHub Split & Handover Plan
 
 **Project:** Nile View Hotel Management System  
+**GitHub Repository:** `https://github.com/Elsaadany10/Hotel-Management-System-Project.git`  
 **Live Production URL:** [https://nile-view-hotel.runasp.net](https://nile-view-hotel.runasp.net)  
-**Base Branch:** `develop` (merged into `main` for final release)
+**Workflow:** Direct sequential commits on `develop` -> Single final Pull Request (`develop` -> `main`)
 
 ---
 
-## 1. Ownership Matrix (Zero File Overlap)
+## 1. Prerequisites for Every Member (Run Before First Commit)
 
-Every tracked file in the repository is assigned to a single owner so all 6 team members can commit cleanly on feature branches and merge into `develop` without merge conflicts.
+1. Clone the target repository (or point an existing clone to the new origin):
+   ```bash
+   git clone https://github.com/Elsaadany10/Hotel-Management-System-Project.git
+   cd Hotel-Management-System-Project
+   ```
+   *(If updating an existing local repository remote:)*
+   ```bash
+   git remote set-url origin https://github.com/Elsaadany10/Hotel-Management-System-Project.git
+   ```
 
-| Member | Role | Primary Ownership |
-| --- | --- | --- |
-| **Member 1** | Team Lead — Core Backend, Security, Data & Cloud | `HotelManagement.slnx`, `.gitignore`, `.editorconfig`, `.github/**`, `Program.cs`, `HotelManagement.Api.csproj`, `appsettings*.json` (non-secret), `Common/**`, `Security/**`, `Extensions/**`, `Data/**`, `Models/**`, `Services/**`, MonsterASP.NET deployment |
-| **Member 2** | Backend API — Controllers & Contracts | `src/HotelManagement.Api/Controllers/**`, `src/HotelManagement.Api/Dtos/**` |
-| **Member 3** | Frontend — Guest Portal, Design System & Shared JS | `src/frontend/css/**`, `src/frontend/assets/**`, `src/frontend/js/shared/**`, public HTML pages (`index.html`, `rooms.html`, `room-details.html`, `booking.html`, `my-reservations.html`, `login.html`, `register.html`, `styleguide.html`), `src/frontend/js/pages/*.js` |
-| **Member 4** | Frontend — Admin & Front-Desk Portal | `src/frontend/admin/*.html`, `src/frontend/js/pages/admin/*.js` |
-| **Member 5** | QA Engineer — Security & Automated Testing | `tests/HotelManagement.Tests/**` (207 xUnit tests + helpers) |
-| **Member 6** | Documentation & Presentation Lead | `README.md`, `docs/**` |
+2. **Configure Git identity to match your GitHub account** so GitHub attributes your commits and contributions properly:
+   ```bash
+   git config user.name "Your GitHub Name"
+   git config user.email "your-github-email@example.com"
+   ```
 
 ---
 
-## 2. Exact File Assignments & Copy-Paste Git Commands
+## 2. Ownership Matrix (Zero File Overlap)
 
-> **Prerequisite for every member:** Clone the repository, ensure you are synced with `origin/develop`, and verify secrets are never staged.
+Every tracked file in the repository is assigned to a single owner, committed sequentially onto `develop` in dependency order (**Member 1 -> Member 2 -> Member 5 -> Member 3 -> Member 4 -> Member 6**):
 
-### Member 1 — Team Lead (Core Backend, Data, Security, Services, CI/CD & Cloud)
+| Order | Member | Role | Assigned Paths |
+| --- | --- | --- | --- |
+| **1** | **Member 1** | Team Lead — Core Backend, Security, Data & Cloud *(3 commits)* | `HotelManagement.slnx`, `.gitignore`, `.editorconfig`, `.github/**`, `Program.cs`, `HotelManagement.Api.csproj`, `HotelManagement.Api.http`, `launchSettings.json`, `appsettings.json`, `appsettings.Development.json`, `appsettings.Example.json`, `Common/**`, `Security/**`, `Extensions/**`, `Data/**`, `Models/**`, `Services/**` |
+| **2** | **Member 2** | Backend API — Controllers & DTOs | `src/HotelManagement.Api/Controllers/**`, `src/HotelManagement.Api/Dtos/**` |
+| **3** | **Member 5** | QA Engineer — Security & Automated Tests | `tests/HotelManagement.Tests/**` (207 xUnit tests + helpers) |
+| **4** | **Member 3** | Frontend — Guest Portal, Design System & Shared JS | `src/frontend/css/**`, `src/frontend/assets/**`, `src/frontend/js/shared/**`, public `.html` pages (`index.html`, `rooms.html`, `room-details.html`, `booking.html`, `my-reservations.html`, `login.html`, `register.html`, `styleguide.html`), `src/frontend/js/pages/*.js` |
+| **5** | **Member 4** | Frontend — Admin & Front-Desk Portal | `src/frontend/admin/*.html`, `src/frontend/js/pages/admin/*.js` |
+| **6** | **Member 6** | Documentation & Presentation Lead | `README.md`, `docs/**` |
 
-**Assigned Paths:**
-- `HotelManagement.slnx`, `.gitignore`, `.editorconfig`
-- `.github/workflows/ci.yml`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`
-- `src/HotelManagement.Api/HotelManagement.Api.csproj`, `src/HotelManagement.Api/HotelManagement.Api.http`, `src/HotelManagement.Api/Program.cs`, `src/HotelManagement.Api/Properties/launchSettings.json`
-- `src/HotelManagement.Api/appsettings.json`, `src/HotelManagement.Api/appsettings.Development.json`, `src/HotelManagement.Api/appsettings.Example.json`
-- `src/HotelManagement.Api/Common/`
-- `src/HotelManagement.Api/Security/`
-- `src/HotelManagement.Api/Extensions/`
-- `src/HotelManagement.Api/Data/`
-- `src/HotelManagement.Api/Models/`
-- `src/HotelManagement.Api/Services/`
+---
 
-**Git Commands:**
+## 3. Sequential `develop` Workflow & Copy-Paste Git Commands
+
+Follow the exact order below so each push builds cleanly on the previous member's work.
+
+### Step 1 — Member 1 (Team Lead — 3 Commits on `develop`)
+
+Member 1 creates and pushes the `develop` branch with 3 logical commits covering infrastructure/project config, EF Core data & models, and security/services:
+
 ```bash
-git checkout -b feat/core-backend-data-deploy
+git checkout -b develop
+
+# Commit 1: Solution, CI/CD, API Host, Hosting & Common Middleware
 git add HotelManagement.slnx .gitignore .editorconfig .github/ \
   src/HotelManagement.Api/HotelManagement.Api.csproj \
   src/HotelManagement.Api/HotelManagement.Api.http \
@@ -51,55 +63,58 @@ git add HotelManagement.slnx .gitignore .editorconfig .github/ \
   src/HotelManagement.Api/appsettings.Development.json \
   src/HotelManagement.Api/appsettings.Example.json \
   src/HotelManagement.Api/Common/ \
-  src/HotelManagement.Api/Security/ \
-  src/HotelManagement.Api/Extensions/ \
-  src/HotelManagement.Api/Data/ \
-  src/HotelManagement.Api/Models/ \
-  src/HotelManagement.Api/Services/
+  src/HotelManagement.Api/Extensions/
 git status
-git commit -m "feat(core): implement domain models, EF Core data layer, JWT security, business services, and deployment config"
-git push -u origin feat/core-backend-data-deploy
+git commit -m "chore(core): setup solution, CI workflow, startup pipeline, middleware, and production bundling"
+
+# Commit 2: EF Core Models, Configurations, Migrations & Idempotent Seeder
+git add src/HotelManagement.Api/Models/ src/HotelManagement.Api/Data/
+git status
+git commit -m "feat(data): implement domain models, EF Core configurations, migrations, and idempotent DbInitializer"
+
+# Commit 3: JWT Security & Business Services Layer
+git add src/HotelManagement.Api/Security/ src/HotelManagement.Api/Services/
+git status
+git commit -m "feat(services): implement JWT security policies and core hotel/dining business services"
+
+git push -u origin develop
 ```
 
 ---
 
-### Member 2 — Backend API (Controllers & DTOs)
+### Step 2 — Member 2 (Backend API — Controllers & DTOs)
 
-**Assigned Paths:**
-- `src/HotelManagement.Api/Controllers/AuthController.cs`
-- `src/HotelManagement.Api/Controllers/AvailabilityController.cs`
-- `src/HotelManagement.Api/Controllers/DashboardController.cs`
-- `src/HotelManagement.Api/Controllers/DiningReservationsController.cs`
-- `src/HotelManagement.Api/Controllers/PaymentsController.cs`
-- `src/HotelManagement.Api/Controllers/ReservationsController.cs`
-- `src/HotelManagement.Api/Controllers/RoomTypesController.cs`
-- `src/HotelManagement.Api/Controllers/RoomsController.cs`
-- `src/HotelManagement.Api/Controllers/UsersController.cs`
-- `src/HotelManagement.Api/Dtos/` (`Auth/`, `Availability/`, `Common/`, `Dashboard/`, `Dining/`, `Payments/`, `Reservations/`, `RoomTypes/`, `Rooms/`, `Users/`)
-
-**Git Commands:**
 ```bash
-git checkout -b feat/api-controllers-dtos
+git checkout develop && git pull origin develop
+
 git add src/HotelManagement.Api/Controllers/ src/HotelManagement.Api/Dtos/
 git status
-git commit -m "feat(api): add REST controllers and request/response DTOs for bookings, dining, payments, and admin management"
-git push -u origin feat/api-controllers-dtos
+git commit -m "feat(api): add REST controllers and request/response DTOs for rooms, bookings, dining, payments, and users"
+git push origin develop
 ```
 
 ---
 
-### Member 3 — Guest Frontend UI, Bilingual Engine & Custom Date Picker
+### Step 3 — Member 5 (QA & Automated Tests)
 
-**Assigned Paths:**
-- `src/frontend/css/theme.css`
-- `src/frontend/assets/` (`img/rooms/`, `img/dining/`, `vendor/bootstrap/`)
-- `src/frontend/js/shared/` (`api.js`, `auth.js`, `config.js`, `date-picker.js`, `i18n.js`, `layout.js`, `ui.js`)
-- `src/frontend/index.html`, `src/frontend/rooms.html`, `src/frontend/room-details.html`, `src/frontend/booking.html`, `src/frontend/my-reservations.html`, `src/frontend/login.html`, `src/frontend/register.html`, `src/frontend/styleguide.html`
-- `src/frontend/js/pages/index.js`, `src/frontend/js/pages/rooms.js`, `src/frontend/js/pages/room-details.js`, `src/frontend/js/pages/booking.js`, `src/frontend/js/pages/my-reservations.js`, `src/frontend/js/pages/login.js`, `src/frontend/js/pages/register.js`
+*(Pushed right after Controllers & DTOs so `dotnet test` verifies all 207 tests compile and pass immediately on `develop`.)*
 
-**Git Commands:**
 ```bash
-git checkout -b feat/guest-frontend-bilingual-ui
+git checkout develop && git pull origin develop
+
+git add tests/
+git status
+git commit -m "test: add 207 unit and RBAC security tests covering services and controller policies"
+git push origin develop
+```
+
+---
+
+### Step 4 — Member 3 (Guest Frontend UI, Bilingual Engine & Custom Date Picker)
+
+```bash
+git checkout develop && git pull origin develop
+
 git add src/frontend/css/ src/frontend/assets/ src/frontend/js/shared/ \
   src/frontend/index.html src/frontend/rooms.html src/frontend/room-details.html \
   src/frontend/booking.html src/frontend/my-reservations.html src/frontend/login.html \
@@ -110,95 +125,54 @@ git add src/frontend/css/ src/frontend/assets/ src/frontend/js/shared/ \
   src/frontend/js/pages/register.js
 git status
 git commit -m "feat(frontend): build bilingual EN/AR guest portal, dining booking UI, and custom date-range picker"
-git push -u origin feat/guest-frontend-bilingual-ui
+git push origin develop
 ```
 
 ---
 
-### Member 4 — Admin & Front-Desk Operations UI
+### Step 5 — Member 4 (Admin & Front-Desk Operations UI)
 
-**Assigned Paths:**
-- `src/frontend/admin/dashboard.html`
-- `src/frontend/admin/reservations.html`
-- `src/frontend/admin/room-types.html`
-- `src/frontend/admin/rooms.html`
-- `src/frontend/admin/users.html`
-- `src/frontend/js/pages/admin/dashboard.js`
-- `src/frontend/js/pages/admin/reservations.js`
-- `src/frontend/js/pages/admin/room-types.js`
-- `src/frontend/js/pages/admin/rooms.js`
-- `src/frontend/js/pages/admin/users.js`
-
-**Git Commands:**
 ```bash
-git checkout -b feat/admin-operations-dashboard
+git checkout develop && git pull origin develop
+
 git add src/frontend/admin/ src/frontend/js/pages/admin/
 git status
 git commit -m "feat(admin): implement bilingual operations dashboard, reservations, dining management, rooms, and user controls"
-git push -u origin feat/admin-operations-dashboard
+git push origin develop
 ```
 
 ---
 
-### Member 5 — Automated Tests (`tests/`)
+### Step 6 — Member 6 (Documentation & Presentation)
 
-**Assigned Paths:**
-- `tests/HotelManagement.Tests/HotelManagement.Tests.csproj`
-- `tests/HotelManagement.Tests/TestHelpers/` (`FakeClock.cs`, `TestData.cs`, `TestDb.cs`)
-- `tests/HotelManagement.Tests/Security/` (`AuthorizationAttributesTests.cs`, `JwtTokenServiceTests.cs`)
-- `tests/HotelManagement.Tests/Services/` (`Auth/`, `Availability/`, `Dashboard/`, `Dining/`, `Payments/`, `Reservations/`, `RoomTypes/`, `Rooms/`, `Users/`)
-
-**Git Commands:**
 ```bash
-git checkout -b test/automated-unit-security-suite
-git add tests/
-git status
-git commit -m "test: add 207 unit and RBAC security tests covering all services and controllers"
-git push -u origin test/automated-unit-security-suite
-```
+git checkout develop && git pull origin develop
 
----
-
-### Member 6 — Documentation & Evaluation Materials
-
-**Assigned Paths:**
-- `README.md`
-- `docs/` (`api-contract.md`, `decisions.md`, `TEAM_SPLIT_PLAN.md`, `PROJECT_DOCUMENTATION.md`, `PRESENTATION_OUTLINE.md`, `db/`, `design/`, `frontend/`, `testing/`)
-
-**Git Commands:**
-```bash
-git checkout -b docs/project-handover-presentation
 git add README.md docs/
 git status
-git commit -m "docs: add technical documentation, 6-member split plan, and 12-slide presentation script"
-git push -u origin docs/project-handover-presentation
+git commit -m "docs: add technical documentation, 6-member split plan, and 12-slide presentation outline"
+git push origin develop
 ```
 
 ---
 
-## 3. Recommended PR Merge Order
+## 4. Final Pull Request (`develop` -> `main`)
 
-Merge pull requests into `develop` in dependency order so GitHub Actions CI (`.github/workflows/ci.yml`) stays green at every step:
-
-1. **Member 1** (`feat/core-backend-data-deploy`)
-2. **Member 2** (`feat/api-controllers-dtos`)
-3. **Member 5** (`test/automated-unit-security-suite`) — verifies full solution compiles and all 207 tests pass on CI
-4. **Member 3** (`feat/guest-frontend-bilingual-ui`)
-5. **Member 4** (`feat/admin-operations-dashboard`)
-6. **Member 6** (`docs/project-handover-presentation`)
-
-After all PRs are merged into `develop`, open a release PR from `develop` -> `main`.
+Once Member 6 finishes pushing to `develop`:
+1. Open a **single Pull Request** on GitHub (`https://github.com/Elsaadany10/Hotel-Management-System-Project/pulls`) from **`develop` -> `main`**.
+2. Wait for the **CI workflow** (`.github/workflows/ci.yml`) to pass `dotnet restore`, `dotnet build --no-restore`, and `dotnet test --no-build` (207 passing tests).
+3. Merge the Pull Request into `main`.
 
 ---
 
-## 4. Security & Secrets Verification Before Pushing
+## 5. Security & Secrets Verification Before Every Push
 
-`.gitignore` strictly excludes sensitive local/deployment files:
-- `**/appsettings.Production.json` (line 486) — keeps production SQL Server connection strings and JWT signing keys off GitHub
-- `*.pubxml` (line 195) & `*.user` (line 12) — keeps Visual Studio WebDeploy/FTP publish credentials (`src/HotelManagement.Api/Properties/PublishProfiles/*.pubxml*`) off GitHub
+`.gitignore` strictly excludes deployment credentials and local IDE/build artifacts:
+- `**/appsettings.Production.json` — excludes production SQL Server connection strings and JWT keys
+- `*.pubxml` and `*.user` — excludes Visual Studio WebDeploy/FTP publish profiles (`src/HotelManagement.Api/Properties/PublishProfiles/*.pubxml*`)
 - `bin/`, `obj/`, `.vs/`, `.vscode/`, `TestResults/`
 
-Run this check before any `git commit` or `git push`:
+Run this check before committing to confirm secrets are ignored and unstaged:
 
 ```bash
 git status
@@ -208,4 +182,4 @@ git check-ignore -v \
   src/HotelManagement.Api/Properties/PublishProfiles/site115103-WebDeploy.pubxml.user
 ```
 
-Never use `git add -A` if you have unreviewed local scratch files (`tree.txt` or `.env`); prefer the explicit paths above and always review `git status` before committing.
+Never run `git add -A` when local scratch files (such as `tree.txt`) exist in the working directory; always stage only your assigned paths above.
