@@ -22,6 +22,80 @@ namespace HotelManagement.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HotelManagement.Api.Models.DiningReservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuestName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("GuestUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PartySize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReservationCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("ReservationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ReservationTime")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("VenueId")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("VenueName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestUserId")
+                        .HasDatabaseName("IX_DiningReservations_GuestUserId");
+
+                    b.HasIndex("ReservationCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DiningReservations_ReservationCode");
+
+                    b.HasIndex("Status", "ReservationDate")
+                        .HasDatabaseName("IX_DiningReservations_Status_Date");
+
+                    b.ToTable("DiningReservations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DiningReservations_PartySize", "[PartySize] > 0");
+
+                            t.HasCheckConstraint("CK_DiningReservations_Status", "[Status] IN ('Confirmed', 'Seated', 'Completed', 'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("HotelManagement.Api.Models.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -277,6 +351,16 @@ namespace HotelManagement.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Users_Role", "[Role] IN ('Guest', 'Receptionist', 'Admin')");
                         });
+                });
+
+            modelBuilder.Entity("HotelManagement.Api.Models.DiningReservation", b =>
+                {
+                    b.HasOne("HotelManagement.Api.Models.User", "GuestUser")
+                        .WithMany()
+                        .HasForeignKey("GuestUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("GuestUser");
                 });
 
             modelBuilder.Entity("HotelManagement.Api.Models.Payment", b =>

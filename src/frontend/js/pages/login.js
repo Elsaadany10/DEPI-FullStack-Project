@@ -8,7 +8,9 @@ const elements = {
   title: document.getElementById('login-title'),
   subtitle: document.getElementById('login-subtitle'),
   emailLabel: document.getElementById('login-email-label'),
+  emailErr: document.getElementById('login-email-err'),
   passwordLabel: document.getElementById('login-password-label'),
+  passwordErr: document.getElementById('login-password-err'),
   newGuest: document.getElementById('login-new-guest'),
   form: document.getElementById('login-form'),
   email: document.getElementById('login-email'),
@@ -55,7 +57,9 @@ function renderStaticTexts() {
   elements.title.textContent = t('auth.loginTitle');
   elements.subtitle.textContent = t('auth.loginSubtitle');
   elements.emailLabel.innerHTML = `${ui.escapeHtml(t('auth.email'))} <span class="text-danger">*</span>`;
+  if (elements.emailErr) elements.emailErr.textContent = t('validation.invalidEmail');
   elements.passwordLabel.innerHTML = `${ui.escapeHtml(t('auth.password'))} <span class="text-danger">*</span>`;
+  if (elements.passwordErr) elements.passwordErr.textContent = t('validation.passwordRequired');
   elements.submitBtn.textContent = t('auth.loginBtn');
   elements.submitBtn.dataset.originalText = t('auth.loginBtn');
   elements.newGuest.textContent = t('auth.newGuest');
@@ -68,7 +72,7 @@ function init() {
     return;
   }
 
-  layout.render({ activeKey: 'login', title: t('nav.login') });
+  layout.render({ activeKey: 'login', titleKey: 'nav.login' });
   renderStaticTexts();
 
   const returnUrl = getSafeReturnUrl();

@@ -88,6 +88,11 @@ public class AuthorizationAttributesTests
     [InlineData(typeof(RoomsController), nameof(RoomsController.Update), Policies.AdminOnly)]
     [InlineData(typeof(RoomsController), nameof(RoomsController.Delete), Policies.AdminOnly)]
     [InlineData(typeof(AuthController), nameof(AuthController.Me), Policies.GuestUp)]
+    [InlineData(typeof(DiningReservationsController), nameof(DiningReservationsController.GetMy), Policies.GuestUp)]
+    [InlineData(typeof(DiningReservationsController), nameof(DiningReservationsController.List), Policies.StaffOnly)]
+    [InlineData(typeof(DiningReservationsController), nameof(DiningReservationsController.Cancel), Policies.GuestUp)]
+    [InlineData(typeof(DiningReservationsController), nameof(DiningReservationsController.Seat), Policies.StaffOnly)]
+    [InlineData(typeof(DiningReservationsController), nameof(DiningReservationsController.Complete), Policies.StaffOnly)]
     public void SensitiveControllerActions_UseExpectedPolicy(Type controller, string actionName, string expectedPolicy)
     {
         // Arrange

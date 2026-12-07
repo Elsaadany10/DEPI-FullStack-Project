@@ -16,11 +16,10 @@ public static class DbInitializer
         var services = scope.ServiceProvider;
 
         var db = services.GetRequiredService<AppDbContext>();
-        var env = services.GetRequiredService<IHostEnvironment>();
         var clock = services.GetRequiredService<IClock>();
         var passwordHasher = services.GetRequiredService<IPasswordHasher<User>>();
 
-        if (env.IsDevelopment() && db.Database.IsRelational())
+        if (db.Database.IsRelational())
         {
             await db.Database.MigrateAsync();
         }

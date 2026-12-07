@@ -8,11 +8,14 @@ const elements = {
   title: document.getElementById('reg-title'),
   subtitle: document.getElementById('reg-subtitle'),
   fullNameLabel: document.getElementById('reg-fullname-label'),
+  fullNameErr: document.getElementById('reg-fullname-err'),
   phoneLabel: document.getElementById('reg-phone-label'),
   phoneHelp: document.getElementById('reg-phone-help'),
   emailLabel: document.getElementById('reg-email-label'),
+  emailErr: document.getElementById('reg-email-err'),
   passwordLabel: document.getElementById('reg-password-label'),
   passwordHelp: document.getElementById('reg-password-help'),
+  passwordErr: document.getElementById('reg-password-err'),
   already: document.getElementById('reg-already'),
   form: document.getElementById('register-form'),
   fullName: document.getElementById('reg-fullname'),
@@ -47,11 +50,14 @@ function renderStaticTexts() {
   elements.title.textContent = t('auth.regTitle');
   elements.subtitle.textContent = t('auth.regSubtitle');
   elements.fullNameLabel.innerHTML = `${ui.escapeHtml(t('auth.fullName'))} <span class="text-danger">*</span>`;
+  if (elements.fullNameErr) elements.fullNameErr.textContent = t('admin.users.modal.errName');
   elements.phoneLabel.textContent = t('auth.phone');
   elements.phoneHelp.textContent = t('auth.phoneHelp');
   elements.emailLabel.innerHTML = `${ui.escapeHtml(t('auth.email'))} <span class="text-danger">*</span>`;
+  if (elements.emailErr) elements.emailErr.textContent = t('validation.invalidEmail');
   elements.passwordLabel.innerHTML = `${ui.escapeHtml(t('auth.password'))} <span class="text-danger">*</span>`;
   elements.passwordHelp.textContent = t('auth.passwordHelp');
+  if (elements.passwordErr) elements.passwordErr.textContent = t('validation.passwordPolicy');
   elements.submitBtn.textContent = t('auth.regBtn');
   elements.submitBtn.dataset.originalText = t('auth.regBtn');
   elements.already.textContent = t('auth.alreadyRegistered');
@@ -64,7 +70,7 @@ function init() {
     return;
   }
 
-  layout.render({ activeKey: 'register', title: t('nav.register') });
+  layout.render({ activeKey: 'register', titleKey: 'nav.register' });
   renderStaticTexts();
 
   const returnUrl = getSafeReturnUrl();

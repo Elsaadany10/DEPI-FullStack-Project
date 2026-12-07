@@ -1,4 +1,5 @@
 import { api } from '../shared/api.js';
+import * as auth from '../shared/auth.js';
 import { createDateRangePicker } from '../shared/date-picker.js';
 import { formatGuestsLabel, getLang, localizeRoomType, onLangChange, t } from '../shared/i18n.js';
 import * as layout from '../shared/layout.js';
@@ -30,6 +31,7 @@ const elements = {
   menuBody: document.getElementById('dining-menu-body'),
   menuCloseBtn: document.getElementById('menu-close-btn'),
   reserveModalEl: document.getElementById('dining-reserve-modal'),
+  reserveAlert: document.getElementById('reserve-modal-alert'),
   reserveTitle: document.getElementById('dining-reserve-title'),
   reserveForm: document.getElementById('dining-reserve-form'),
   tableDateLabel: document.getElementById('table-date-label'),
@@ -38,9 +40,12 @@ const elements = {
   tableNameLabel: document.getElementById('table-name-label'),
   tableNotesLabel: document.getElementById('table-notes-label'),
   tableDate: document.getElementById('table-date'),
+  tableDateErr: document.getElementById('table-date-err'),
   tableTime: document.getElementById('table-time'),
   tableParty: document.getElementById('table-party'),
+  tablePartyErr: document.getElementById('table-party-err'),
   tableName: document.getElementById('table-name'),
+  tableNameErr: document.getElementById('table-name-err'),
   tableNotes: document.getElementById('table-notes'),
   tableCancelBtn: document.getElementById('table-cancel-btn'),
   tableConfirmBtn: document.getElementById('table-confirm-btn')
@@ -205,9 +210,12 @@ function renderStaticTexts() {
   elements.menuCloseBtn.textContent = t('ui.close');
 
   elements.tableDateLabel.textContent = t('dining.reserveDate');
+  if (elements.tableDateErr) elements.tableDateErr.textContent = t('dining.errDate');
   elements.tableTimeLabel.textContent = t('dining.reserveTime');
   elements.tablePartyLabel.textContent = t('dining.reserveParty');
+  if (elements.tablePartyErr) elements.tablePartyErr.textContent = t('dining.errParty');
   elements.tableNameLabel.textContent = t('dining.reserveName');
+  if (elements.tableNameErr) elements.tableNameErr.textContent = t('dining.errName');
   elements.tableNotesLabel.textContent = t('dining.reserveNotes');
   elements.tableCancelBtn.textContent = t('ui.cancel');
   elements.tableConfirmBtn.textContent = t('dining.reserveConfirm');
@@ -420,37 +428,66 @@ function onDiningClick(event) {
     menuModal?.show();
   } else if (btn.dataset.diningAction === 'reserve') {
     elements.reserveTitle.textContent = t('dining.reserveModalTitle', { venue: copy.name });
+    elements.reserveAlert.innerHTML = '';
+    ui.clearFieldErrors(elements.reserveForm);
     elements.reserveForm.classList.remove('was-validated');
     elements.reserveForm.reset();
     const today = toDateInput(new Date());
     elements.tableDate.min = today;
     elements.tableDate.value = today;
     elements.tableParty.value = '2';
+    const user = auth.getUser();
+    if (user?.fullName) {
+      elements.tableName.value = user.fullName;
+    }
     reserveModal?.show();
   }
 }
 
-function onReserveTableSubmit(event) {
+async function onReserveTableSubmit(event) {
   event.preventDefault();
+  elements.reserveAlert.innerHTML = '';
+  ui.clearFieldErrors(elements.reserveForm);
   elements.reserveForm.classList.add('was-validated');
-  if (!elements.reserveForm.checkValidity()) {
+  if (!elements.reserveForm.checkValidity() || !activeVenueId) {
     return;
   }
 
-  const venue = DINING_VENUES.find((v) => v.id === activeVenueId);
-  const venueName = venue ? venue[getLang()].name : '';
-  const msg = t('dining.reserveSuccess', {
-    venue: venueName,
-    date: ui.formatDate(elements.tableDate.value),
-    time: elements.tableTime.value
-  });
+  ui.setButtonBusy(elements.tableConfirmBtn, true);
 
-  reserveModal?.hide();
-  ui.toast('success', msg);
+  try {
+    const saved = await api.post('dining-reservations', {
+      venueId: activeVenueId,
+      reservationDate: elements.tableDate.value,
+      reservationTime: elements.tableTime.value,
+      partySize: Number(elements.tableParty.value),
+      guestName: elements.tableName.value.trim(),
+      notes: elements.tableNotes.value.trim() || null
+    });
+
+    const venue = DINING_VENUES.find((v) => v.id === activeVenueId);
+    const venueName = venue ? venue[getLang()].name : saved.venueName;
+    const msg = t('dining.reserveSuccess', {
+      code: saved.reservationCode,
+      venue: venueName,
+      date: ui.formatDate(saved.reservationDate),
+      time: saved.reservationTime
+    });
+
+    reserveModal?.hide();
+    ui.toast('success', msg);
+  } catch (err) {
+    ui.showAlert(elements.reserveAlert, 'danger', err.message || 'Could not save table reservation.');
+    if (err.errors) {
+      ui.showFieldErrors(elements.reserveForm, err.errors);
+    }
+  } finally {
+    ui.setButtonBusy(elements.tableConfirmBtn, false);
+  }
 }
 
 async function init() {
-  layout.render({ activeKey: 'home', title: t('nav.home') });
+  layout.render({ activeKey: 'home', titleKey: 'nav.home' });
 
   if (window.bootstrap?.Modal) {
     menuModal = new window.bootstrap.Modal(elements.menuModalEl);

@@ -105,32 +105,37 @@
         </div>
         <form id="dining-reserve-form" novalidate>
           <div class="modal-body">
+            <div id="reserve-modal-alert" aria-live="polite"></div>
             <div class="row g-3">
               <div class="col-12 col-md-6">
                 <label for="table-date" class="form-label" id="table-date-label">Date</label>
-                <input id="table-date" type="date" class="form-control" required>
-                <div class="invalid-feedback">Please select a date.</div>
+                <input id="table-date" name="reservationDate" type="date" class="form-control" required>
+                <div class="invalid-feedback" id="table-date-err">Please select a date.</div>
               </div>
               <div class="col-12 col-md-6">
                 <label for="table-time" class="form-label" id="table-time-label">Preferred Time</label>
-                <select id="table-time" class="form-select" required>
+                <select id="table-time" name="reservationTime" class="form-select" required>
                   <option value="18:30">18:30</option>
                   <option value="19:30" selected>19:30</option>
                   <option value="20:30">20:30</option>
                   <option value="21:30">21:30</option>
                 </select>
+                <div class="invalid-feedback"></div>
               </div>
               <div class="col-12 col-md-6">
                 <label for="table-party" class="form-label" id="table-party-label">Party Size</label>
-                <input id="table-party" type="number" min="1" max="12" value="2" class="form-control" required>
+                <input id="table-party" name="partySize" type="number" min="1" max="12" value="2" class="form-control" required>
+                <div class="invalid-feedback" id="table-party-err">Enter 1 to 12 guests.</div>
               </div>
               <div class="col-12 col-md-6">
                 <label for="table-name" class="form-label" id="table-name-label">Guest Name</label>
-                <input id="table-name" type="text" minlength="2" maxlength="80" class="form-control" required>
+                <input id="table-name" name="guestName" type="text" minlength="2" maxlength="100" class="form-control" required>
+                <div class="invalid-feedback" id="table-name-err">Guest name is required.</div>
               </div>
               <div class="col-12">
                 <label for="table-notes" class="form-label" id="table-notes-label">Dietary or Seating Notes</label>
-                <input id="table-notes" type="text" maxlength="200" class="form-control">
+                <input id="table-notes" name="notes" type="text" maxlength="200" class="form-control">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
           </div>

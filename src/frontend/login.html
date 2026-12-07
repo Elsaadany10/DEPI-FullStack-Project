@@ -25,13 +25,13 @@
               <div class="mb-3">
                 <label for="login-email" class="form-label" id="login-email-label">Email <span class="text-danger">*</span></label>
                 <input id="login-email" name="email" type="email" maxlength="150" class="form-control" autocomplete="email" required>
-                <div class="invalid-feedback">Please enter a valid email address.</div>
+                <div class="invalid-feedback" id="login-email-err">Please enter a valid email address.</div>
               </div>
 
               <div class="mb-3">
                 <label for="login-password" class="form-label" id="login-password-label">Password <span class="text-danger">*</span></label>
                 <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" required>
-                <div class="invalid-feedback">Password is required.</div>
+                <div class="invalid-feedback" id="login-password-err">Password is required.</div>
               </div>
 
               <div class="d-grid mb-3">

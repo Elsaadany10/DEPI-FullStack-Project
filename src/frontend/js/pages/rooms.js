@@ -42,7 +42,7 @@ function renderStaticTexts() {
 }
 
 async function init() {
-  layout.render({ activeKey: 'rooms', title: t('nav.rooms') });
+  layout.render({ activeKey: 'rooms', titleKey: 'nav.rooms' });
 
   const params = new URLSearchParams(window.location.search);
   const checkIn = params.get('checkIn') || '';

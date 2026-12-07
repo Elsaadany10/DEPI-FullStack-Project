@@ -46,7 +46,7 @@ async function init() {
     return;
   }
 
-  layout.render({ activeKey: 'rooms', title: t('booking.title') });
+  layout.render({ activeKey: 'rooms', titleKey: 'booking.title' });
   renderStaticTexts();
 
   const params = new URLSearchParams(window.location.search);

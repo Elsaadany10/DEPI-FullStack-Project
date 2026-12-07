@@ -248,8 +248,15 @@ export function createDateRangePicker({
 
   function renderCalendar() {
     const rtl = isRtl();
-    prevBtn.innerHTML = rtl ? CHEVRON_RIGHT_SVG : CHEVRON_LEFT_SVG;
-    nextBtn.innerHTML = rtl ? CHEVRON_LEFT_SVG : CHEVRON_RIGHT_SVG;
+    const prevSvg = rtl ? CHEVRON_RIGHT_SVG : CHEVRON_LEFT_SVG;
+    const nextSvg = rtl ? CHEVRON_LEFT_SVG : CHEVRON_RIGHT_SVG;
+    if (prevBtn.dataset.dir !== (rtl ? 'rtl' : 'ltr')) {
+      prevBtn.innerHTML = prevSvg;
+      nextBtn.innerHTML = nextSvg;
+      prevBtn.dataset.dir = rtl ? 'rtl' : 'ltr';
+    }
+    prevBtn.setAttribute('aria-label', t('picker.prevMonth'));
+    nextBtn.setAttribute('aria-label', t('picker.nextMonth'));
     clearBtn.textContent = t('picker.clear');
     doneBtn.textContent = t('picker.done');
 
@@ -277,9 +284,18 @@ export function createDateRangePicker({
     }
   }
 
+  function setHostElevation(elevated) {
+    container.classList.toggle('is-open', elevated);
+    const cardHost = container.closest('.card, .booking-bar-glass');
+    const heroHost = container.closest('.hotel-hero');
+    if (cardHost) cardHost.classList.toggle('drp-host-open', elevated);
+    if (heroHost) heroHost.classList.toggle('drp-host-open', elevated);
+  }
+
   function open() {
     isOpen = true;
     hintText = '';
+    setHostElevation(true);
     popoverEl.classList.remove('d-none');
     renderTrigger();
     renderCalendar();
@@ -288,6 +304,7 @@ export function createDateRangePicker({
   function close() {
     isOpen = false;
     hoverIso = '';
+    setHostElevation(false);
     popoverEl.classList.add('d-none');
     renderTrigger();
   }
@@ -327,7 +344,12 @@ export function createDateRangePicker({
     close();
   }
 
-  triggerBtn.addEventListener('click', () => {
+  popoverEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  triggerBtn.addEventListener('click', (e) => {
+    e.preventDefault();
     if (isOpen) {
       close();
     } else {
@@ -335,14 +357,18 @@ export function createDateRangePicker({
     }
   });
 
-  prevBtn.addEventListener('click', () => {
+  prevBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const prev = new Date(viewYear, viewMonth - 1, 1);
     viewYear = prev.getFullYear();
     viewMonth = prev.getMonth();
     renderCalendar();
   });
 
-  nextBtn.addEventListener('click', () => {
+  nextBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const next = new Date(viewYear, viewMonth + 1, 1);
     viewYear = next.getFullYear();
     viewMonth = next.getMonth();
@@ -350,6 +376,7 @@ export function createDateRangePicker({
   });
 
   monthsGridEl.addEventListener('click', (e) => {
+    e.stopPropagation();
     const btn = e.target.closest('.drp-day');
     if (!btn || btn.disabled) {
       return;
@@ -372,7 +399,9 @@ export function createDateRangePicker({
     }
   });
 
-  clearBtn.addEventListener('click', () => {
+  clearBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     checkIn = '';
     checkOut = '';
     selectingEnd = false;
@@ -382,12 +411,20 @@ export function createDateRangePicker({
     renderCalendar();
   });
 
-  doneBtn.addEventListener('click', () => {
+  doneBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     close();
   });
 
   const onOutsideClick = (e) => {
-    if (isOpen && !container.contains(e.target)) {
+    if (!isOpen) {
+      return;
+    }
+    if (!e.target || !document.body.contains(e.target)) {
+      return;
+    }
+    if (!container.contains(e.target)) {
       close();
     }
   };
@@ -446,6 +483,7 @@ export function createDateRangePicker({
       feedbackEl.style.display = '';
     },
     destroy() {
+      setHostElevation(false);
       document.removeEventListener('click', onOutsideClick);
       document.removeEventListener('keydown', onKeyDown);
       unsubscribeLang();

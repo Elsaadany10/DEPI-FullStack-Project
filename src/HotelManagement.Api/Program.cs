@@ -11,6 +11,7 @@ using HotelManagement.Api.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -199,9 +200,33 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+var localFrontendPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "frontend"));
+IFileProvider staticFileProvider = Directory.Exists(localFrontendPath)
+    ? new PhysicalFileProvider(localFrontendPath)
+    : builder.Environment.WebRootFileProvider;
+
+app.UseDefaultFiles(new DefaultFilesOptions
+{
+    FileProvider = staticFileProvider
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = staticFileProvider
+});
+
 app.UseCors("FrontendPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.MigrateAsync();
+    }
+}
 
 if (app.Configuration.GetValue<bool>("Seed:Enabled"))
 {

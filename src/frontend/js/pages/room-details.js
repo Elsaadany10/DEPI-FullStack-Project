@@ -24,7 +24,7 @@ function toDateInput(date) {
 }
 
 async function init() {
-  layout.render({ activeKey: 'rooms', title: t('nav.rooms') });
+  layout.render({ activeKey: 'rooms', titleKey: 'nav.rooms' });
   elements.backLink.textContent = t('details.back');
 
   const params = new URLSearchParams(window.location.search);

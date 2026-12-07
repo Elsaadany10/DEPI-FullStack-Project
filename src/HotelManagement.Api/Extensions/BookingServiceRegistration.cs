@@ -1,4 +1,5 @@
 using HotelManagement.Api.Services.Availability;
+using HotelManagement.Api.Services.Dining;
 using HotelManagement.Api.Services.Reservations;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,6 +11,7 @@ public static class BookingServiceRegistration
     {
         services.AddScoped<IAvailabilityService, AvailabilityService>();
         services.AddScoped<IReservationService, ReservationService>();
+        services.AddScoped<IDiningReservationService, DiningReservationService>();
 
         return services;
     }

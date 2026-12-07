@@ -53,15 +53,15 @@ const CREST_SVG = `
   </span>
 `;
 
-let lastRenderOptions = { activeKey: '', title: '' };
+let lastRenderOptions = { activeKey: '', title: '', titleKey: '' };
 let langSubscribed = false;
 
-export function render({ activeKey = '', title = '' } = {}) {
-  lastRenderOptions = { activeKey, title };
+export function render({ activeKey = '', title = '', titleKey = '' } = {}) {
+  lastRenderOptions = { activeKey, title, titleKey };
   applyDocumentLang();
 
-  const resolvedTitle = title || t('brand');
-  document.title = `${resolvedTitle} - ${t('brand')}`;
+  const resolvedTitle = titleKey ? t(titleKey) : (title || t('brand'));
+  document.title = resolvedTitle === t('brand') ? t('brand') : `${resolvedTitle} - ${t('brand')}`;
 
   const prefix = getBasePrefix();
   const user = getUser();
@@ -91,11 +91,14 @@ export function render({ activeKey = '', title = '' } = {}) {
     `;
   }).join('');
 
+  const roleLabel = user
+    ? (t(`role.${user.role}`) !== `role.${user.role}` ? t(`role.${user.role}`) : user.role)
+    : '';
   const userMenuHtml = user
     ? `
       <li class="nav-item dropdown ms-lg-2">
         <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" id="user-menu-btn" data-bs-toggle="dropdown" aria-expanded="false">
-          ${escapeHtml(user.fullName)} (${escapeHtml(user.role)})
+          ${escapeHtml(user.fullName)} (${escapeHtml(roleLabel)})
         </button>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="user-menu-btn">
           <li><button type="button" class="dropdown-item text-danger" id="nav-logout-btn">${escapeHtml(t('nav.logout'))}</button></li>
@@ -117,13 +120,13 @@ export function render({ activeKey = '', title = '' } = {}) {
 
   const navbarHtml = `
     <header class="sticky-top">
-      <nav class="navbar navbar-expand-lg navbar-dark hotel-navbar" aria-label="Main navigation">
+      <nav class="navbar navbar-expand-lg navbar-dark hotel-navbar" aria-label="${escapeHtml(t('nav.ariaMain'))}">
         <div class="container">
           <a class="navbar-brand" href="${brandHref}">
             ${CREST_SVG}
             <span>${escapeHtml(t('brand'))}</span>
           </a>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false" aria-label="Toggle navigation">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false" aria-label="${escapeHtml(t('nav.ariaToggle'))}">
             <span class="navbar-toggler-icon"></span>
           </button>
           <div class="collapse navbar-collapse" id="main-navbar">
