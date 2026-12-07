@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<DiningReservation> DiningReservations => Set<DiningReservation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

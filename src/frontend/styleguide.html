@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Styleguide - Nile View Hotel</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <nav class="navbar navbar-expand-lg navbar-dark hotel-navbar">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Nile View Hotel</a>
+      <span class="navbar-text text-white-50">Internal Design System Styleguide</span>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container py-4 my-4" tabindex="-1">
+    <h1 class="mb-2">Nile View Hotel Styleguide</h1>
+    <p class="text-muted mb-5">Reference components built with Bootstrap 5.3.3 and <code>css/theme.css</code>.</p>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Typography</h2>
+      <div class="card p-4">
+        <h1>Heading 1 (Georgia Serif)</h1>
+        <h2>Heading 2 (Georgia Serif)</h2>
+        <h3>Heading 3 (Georgia Serif)</h3>
+        <p>Body text in system sans-serif (1rem, line-height 1.5).</p>
+        <p class="text-muted small mb-0">Muted helper text (0.875rem) and price formatting: <span class="price-pill">EGP 1,200.00 / night</span></p>
+      </div>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Buttons</h2>
+      <div class="card p-4 d-flex flex-wrap flex-row gap-2">
+        <button type="button" class="btn btn-primary">Primary Action</button>
+        <button type="button" class="btn btn-outline-primary">Secondary Outline</button>
+        <button type="button" class="btn btn-accent">Book Room (Accent)</button>
+        <button type="button" class="btn btn-danger">Danger Action</button>
+        <button type="button" class="btn btn-outline-danger btn-sm">Small Table Danger</button>
+      </div>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Status Labels</h2>
+      <div class="card p-4 d-flex flex-wrap flex-row gap-2">
+        <span class="badge status-badge status-confirmed">Confirmed</span>
+        <span class="badge status-badge status-checkedin">CheckedIn</span>
+        <span class="badge status-badge status-checkedout">CheckedOut</span>
+        <span class="badge status-badge status-cancelled">Cancelled</span>
+        <span class="badge status-badge status-available">Available</span>
+        <span class="badge status-badge status-maintenance">Maintenance</span>
+        <span class="badge status-badge status-active">Active</span>
+        <span class="badge status-badge status-inactive">Inactive</span>
+      </div>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Forms &amp; Validation</h2>
+      <div class="card p-4">
+        <form class="row g-3 was-validated" novalidate>
+          <div class="col-12 col-md-6">
+            <label for="sg-name" class="form-label">Full Name <span class="text-danger">*</span></label>
+            <input id="sg-name" type="text" class="form-control" value="Mona Adel" required>
+            <div class="form-text">Visible label above field with helper text.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="sg-email" class="form-label">Email <span class="text-danger">*</span></label>
+            <input id="sg-email" type="email" class="form-control is-invalid" required>
+            <div class="invalid-feedback">Email is required.</div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Cards &amp; Tables</h2>
+      <div class="row g-4">
+        <div class="col-12 col-md-4">
+          <div class="card h-100">
+            <div class="room-card-placeholder">Double Room</div>
+            <div class="card-body d-flex flex-column">
+              <h3 class="h5 card-title">Double Room</h3>
+              <p class="card-text text-muted small">Queen bed, city view. Max 2 guests.</p>
+              <div class="mt-auto d-flex justify-content-between align-items-center">
+                <span class="price-pill">EGP 1,200 / night</span>
+                <a href="#" class="btn btn-accent btn-sm">Book</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-8">
+          <div class="card p-3">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Guest</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Total</th>
+                    <th scope="col" class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="fw-semibold">HTL-7K3Q9X</td>
+                    <td>Mona Adel</td>
+                    <td><span class="badge status-badge status-confirmed">Confirmed</span></td>
+                    <td class="text-end tabular-nums">EGP 3,600.00</td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary">Details</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-3">Alerts &amp; Empty State</h2>
+      <div class="alert alert-danger" role="alert">Sample server error alert message.</div>
+      <div class="empty-state">
+        <p class="text-muted mb-2">No reservations yet.</p>
+        <a href="rooms.html" class="btn btn-primary btn-sm">Find a room</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+</body>
+</html>

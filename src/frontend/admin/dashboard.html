@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Nile View Hotel</title>
+  <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" class="container py-4 my-3" tabindex="-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="mb-1" id="dashboard-title">Operations Dashboard</h1>
+        <p class="text-muted mb-0" id="dashboard-date-subtitle">Today's hotel counts and quick links.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button id="refresh-dashboard-btn" type="button" class="btn btn-outline-primary btn-sm">Refresh</button>
+        <a id="manage-reservations-link" href="reservations.html" class="btn btn-primary btn-sm">Manage Reservations</a>
+        <a id="view-rooms-link" href="rooms.html" class="btn btn-outline-primary btn-sm">View Rooms</a>
+      </div>
+    </div>
+
+    <div id="page-alert" aria-live="polite"></div>
+    <div id="dashboard-stats-container"></div>
+
+    <section class="mt-4" aria-label="Today's activity">
+      <div class="row g-4">
+        <div class="col-12 col-lg-7">
+          <article class="card h-100">
+            <div class="card-body p-3 p-md-4 d-flex flex-column">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                  <h2 class="h5 mb-1" id="activity-title">Today's Arrivals &amp; Departures</h2>
+                  <p class="text-muted small mb-0" id="activity-subtitle">Scheduled check-ins and check-outs for today.</p>
+                </div>
+                <a id="activity-view-all" href="reservations.html" class="btn btn-outline-primary btn-sm">View all</a>
+              </div>
+              <div id="today-activity-container" class="flex-grow-1"></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <article class="card h-100">
+            <div class="card-body p-3 p-md-4 d-flex flex-column">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                  <h2 class="h5 mb-1" id="dining-today-title">Dining Reservations Today</h2>
+                  <p class="text-muted small mb-0" id="dining-today-subtitle">Table bookings and live room capacity.</p>
+                </div>
+                <a id="dining-today-view-all" href="reservations.html#dining" class="btn btn-outline-primary btn-sm">Manage dining</a>
+              </div>
+              <div id="room-breakdown-container" class="mb-4"></div>
+              <div id="today-dining-container" class="flex-grow-1"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-4" aria-label="Quick actions">
+      <div class="card">
+        <div class="card-body p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h2 class="h5 mb-1" id="shortcuts-title">Front Desk &amp; Management Shortcuts</h2>
+            <p class="text-muted small mb-0" id="shortcuts-subtitle">Jump directly to daily check-ins, room status, or admin setup.</p>
+          </div>
+          <div id="quick-links" class="d-flex flex-wrap gap-2">
+            <a id="shortcut-arrivals" href="reservations.html?status=Confirmed" class="shortcut-pill-btn">Confirmed Arrivals</a>
+            <a id="shortcut-checked-in" href="reservations.html?status=CheckedIn" class="shortcut-pill-btn">Checked-In Guests</a>
+            <a id="shortcut-dining" href="reservations.html#dining" class="shortcut-pill-btn">Dining Tables</a>
+            <a id="shortcut-rooms" href="rooms.html" class="shortcut-pill-btn">Rooms List</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="../assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="../js/pages/admin/dashboard.js"></script>
+</body>
+</html>

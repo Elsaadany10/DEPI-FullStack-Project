@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooms - Nile View Hotel</title>
+  <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main id="main-content" class="container py-4 my-3" tabindex="-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="mb-1" id="rooms-title">Rooms</h1>
+        <p class="text-muted mb-0" id="rooms-subtitle">View room inventory and status.</p>
+      </div>
+      <button id="create-room-btn" type="button" class="btn btn-primary d-none">New Room</button>
+    </div>
+
+    <div id="page-alert" aria-live="polite"></div>
+
+    <section class="card mb-4" aria-label="Filter rooms">
+      <div class="card-body p-3 p-md-4">
+        <form id="rooms-filter-form" class="row g-3 align-items-end" novalidate>
+          <div class="col-12 col-md-4">
+            <label for="filter-room-type" class="form-label" id="filter-room-type-label">Room Type</label>
+            <select id="filter-room-type" name="roomTypeId" class="form-select">
+              <option value="">All room types</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="filter-room-status" class="form-label" id="filter-room-status-label">Status</label>
+            <select id="filter-room-status" name="status" class="form-select">
+              <option value="">All statuses</option>
+              <option value="Available">Available</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 d-flex gap-2">
+            <button id="filter-submit-btn" type="submit" class="btn btn-primary flex-fill">Filter</button>
+            <button id="filter-reset-btn" type="button" class="btn btn-outline-secondary">Reset</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Rooms list">
+      <div class="card-body p-3 p-md-4">
+        <div id="rooms-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="room-modal" tabindex="-1" aria-labelledby="room-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="room-modal-title">New Room</h2>
+          <button type="button" class="btn-close" id="room-modal-close-x" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="room-form" novalidate>
+          <div class="modal-body">
+            <div id="modal-alert" aria-live="polite"></div>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="room-number" class="form-label"><span id="room-number-label">Room Number</span> <span class="text-danger">*</span></label>
+                <input id="room-number" name="roomNumber" type="text" minlength="1" maxlength="10" class="form-control" required>
+                <div class="invalid-feedback" id="room-number-err">Room number is required (1–10 chars).</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="room-floor" class="form-label"><span id="room-floor-label">Floor</span> <span class="text-danger">*</span></label>
+                <input id="room-floor" name="floor" type="number" min="0" max="50" class="form-control" required>
+                <div class="invalid-feedback" id="room-floor-err">Floor must be 0 to 50.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="room-type-id" class="form-label"><span id="room-type-label">Room Type</span> <span class="text-danger">*</span></label>
+                <select id="room-type-id" name="roomTypeId" class="form-select" required></select>
+                <div class="invalid-feedback" id="room-type-err">Select a room type.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="room-status" class="form-label"><span id="room-status-label">Status</span> <span class="text-danger">*</span></label>
+                <select id="room-status" name="status" class="form-select" required>
+                  <option value="Available">Available</option>
+                  <option value="Maintenance">Maintenance</option>
+                </select>
+                <div class="invalid-feedback" id="room-status-err">Select a valid status.</div>
+              </div>
+              <div class="col-12">
+                <label for="room-notes" class="form-label" id="room-notes-label">Notes</label>
+                <textarea id="room-notes" name="notes" rows="2" maxlength="300" class="form-control"></textarea>
+                <div class="invalid-feedback"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" id="room-cancel-btn" data-bs-dismiss="modal">Cancel</button>
+            <button id="room-submit-btn" type="submit" class="btn btn-primary">Save Room</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="../assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script type="module" src="../js/pages/admin/rooms.js"></script>
+</body>
+</html>
