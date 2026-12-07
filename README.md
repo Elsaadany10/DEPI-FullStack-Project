@@ -2,6 +2,10 @@
 
 A full-stack hotel operations, room booking, and dining reservation web application built with ASP.NET Core 10 Web API, Entity Framework Core (SQL Server), and a responsive bilingual (English / Arabic RTL) Bootstrap 5 frontend.
 
+## Live Demo
+
+- **Production URL:** [https://nile-view-hotel.runasp.net](https://nile-view-hotel.runasp.net)
+
 ## Tech Stack
 
 - **Backend:** ASP.NET Core (`net10.0`), Entity Framework Core, SQL Server, JWT Bearer Authentication, Swagger / OpenAPI
