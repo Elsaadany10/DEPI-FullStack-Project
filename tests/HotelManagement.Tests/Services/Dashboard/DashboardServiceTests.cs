@@ -231,7 +231,7 @@ public class DashboardServiceTests
         Assert.Equal(2, summary.RoomsAvailableTonight);
     }
 
-    // T4.05 / T6.06 verification: Seed v1 populates expected counts and non-zero dashboard metrics
+    // T4.05 / T6.06 verification: Seed populates realistic dynamic demo dataset & dashboard metrics
     [Fact]
     public async Task SeedDataAsync_EmptyDatabase_PopulatesSpecRowsAndNonZeroDashboardCounts()
     {
@@ -245,19 +245,42 @@ public class DashboardServiceTests
 
         // Assert
         Assert.Equal(9, db.Users.Count());
+        Assert.All(db.Users, u => Assert.True(u.IsEmailVerified));
         Assert.Equal(5, db.RoomTypes.Count());
         Assert.Equal(10, db.Rooms.Count());
-        Assert.Equal(10, db.Reservations.Count());
-        Assert.Equal(4, db.Payments.Count());
+        Assert.Equal(11, db.Reservations.Count());
+        Assert.Equal(7, db.Payments.Count());
+        Assert.Equal(4, db.DiningReservations.Count());
         Assert.Equal(10, summary.TotalRooms);
         Assert.Equal(1, summary.RoomsInMaintenance);
-        Assert.Equal(3, summary.RoomsOccupiedTonight);
-        Assert.Equal(6, summary.RoomsAvailableTonight);
+        Assert.Equal(4, summary.RoomsOccupiedTonight);
+        Assert.Equal(5, summary.RoomsAvailableTonight);
         Assert.Equal(2, summary.ArrivalsToday);
         Assert.Equal(1, summary.DeparturesToday);
-        Assert.Equal(2, summary.CurrentlyCheckedIn);
-        Assert.Equal(4, summary.UpcomingConfirmed);
-        Assert.Equal(500m, summary.PaymentsCollectedToday);
+        Assert.Equal(3, summary.CurrentlyCheckedIn);
+        Assert.Equal(3, summary.UpcomingConfirmed);
+        Assert.Equal(800m, summary.PaymentsCollectedToday);
+        Assert.Equal(2, summary.DiningReservationsSelectedDate);
+    }
+
+    [Fact]
+    public async Task SeedDataAsync_CalledTwice_IsIdempotentAndDoesNotDuplicateRows()
+    {
+        // Arrange
+        var (_, db, clock) = CreateSut();
+        var hasher = new PasswordHasher<User>();
+
+        // Act
+        await DbInitializer.SeedDataAsync(db, clock, hasher);
+        await DbInitializer.SeedDataAsync(db, clock, hasher);
+
+        // Assert
+        Assert.Equal(9, db.Users.Count());
+        Assert.Equal(5, db.RoomTypes.Count());
+        Assert.Equal(10, db.Rooms.Count());
+        Assert.Equal(11, db.Reservations.Count());
+        Assert.Equal(7, db.Payments.Count());
+        Assert.Equal(4, db.DiningReservations.Count());
     }
 
     // TC-DASH-09
