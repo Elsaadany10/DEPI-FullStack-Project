@@ -1,0 +1,57 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+flowchart LR
+    Guest["Actor: Guest\n(Public / GuestUp)"]
+    Receptionist["Actor: Receptionist\n(StaffOnly)"]
+    Admin["Actor: Admin\n(AdminOnly)"]
+
+    Admin -. "inherits staff capabilities" .-> Receptionist
+
+    subgraph System["Nile View Hotel Management System"]
+        direction TB
+
+        subgraph AuthUC["Auth & Account Security"]
+            UC_Reg(["Register & Verify Email OTP"])
+            UC_Auth(["Sign In, Change & Reset Password via OTP"])
+        end
+
+        subgraph GuestUC["Guest Booking & Dining"]
+            UC_Browse(["Browse Rooms, Amenities & Dining Menus"])
+            UC_Avail(["Search Room Availability (Dates & Guests)"])
+            UC_Book(["Book Room & Dining Table with Notes"])
+            UC_MyRes(["View My Reservations & Cancel Confirmed"])
+        end
+
+        subgraph StaffUC["Front Desk & Operations"]
+            UC_Dash(["Filter Operations Dashboard & KPIs (Date / Range)"])
+            UC_StaffBook(["Create Room Reservation for Active Guest"])
+            UC_Stay(["Check-In, Check-Out & Cancel Reservations"])
+            UC_Pay(["Record Cash / Card Payments"])
+            UC_DiningOp(["Seat, Complete & Cancel Dining Reservations"])
+            UC_RoomView(["View Room Inventory (Read-Only)"])
+        end
+
+        subgraph AdminUC["Administration & Governance"]
+            UC_RoomTypes(["Manage Room Types (Create, Edit, Deactivate)"])
+            UC_Rooms(["Manage Rooms (CRUD & Maintenance Guard)"])
+            UC_Users(["Manage Users (Create Staff, Edit, Safe Delete)"])
+        end
+    end
+
+    Guest --> UC_Reg
+    Guest --> UC_Auth
+    Guest --> UC_Browse
+    Guest --> UC_Avail
+    Guest --> UC_Book
+    Guest --> UC_MyRes
+
+    Receptionist --> UC_Auth
+    Receptionist --> UC_Dash
+    Receptionist --> UC_StaffBook
+    Receptionist --> UC_Stay
+    Receptionist --> UC_Pay
+    Receptionist --> UC_DiningOp
+    Receptionist --> UC_RoomView
+
+    Admin --> UC_RoomTypes
+    Admin --> UC_Rooms
+    Admin --> UC_Users
