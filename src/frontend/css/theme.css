@@ -952,3 +952,15 @@ h3 {
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-color);
 }
+
+.notes-cell {
+  white-space: normal;
+  word-break: break-word;
+  min-width: 140px;
+  max-width: 260px;
+  line-height: 1.45;
+}
+
+.modal .drp-popover {
+  z-index: 1080;
+}

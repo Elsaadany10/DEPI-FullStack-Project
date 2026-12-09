@@ -394,7 +394,7 @@ function onSearchSubmit(event) {
   window.location.href = `rooms.html?${params.toString()}`;
 }
 
-function onDiningClick(event) {
+async function onDiningClick(event) {
   const btn = event.target.closest('button[data-dining-action]');
   if (!btn) {
     return;
@@ -427,6 +427,18 @@ function onDiningClick(event) {
     `;
     menuModal?.show();
   } else if (btn.dataset.diningAction === 'reserve') {
+    if (!auth.isLoggedIn()) {
+      const goLogin = await ui.confirm(t('dining.signInPrompt'), {
+        title: t('dining.signInTitle'),
+        confirmText: t('nav.login')
+      });
+      if (goLogin) {
+        const returnUrl = encodeURIComponent(`${window.location.origin}${window.location.pathname}#dining`);
+        window.location.href = `login.html?returnUrl=${returnUrl}`;
+      }
+      return;
+    }
+
     elements.reserveTitle.textContent = t('dining.reserveModalTitle', { venue: copy.name });
     elements.reserveAlert.innerHTML = '';
     ui.clearFieldErrors(elements.reserveForm);
@@ -446,6 +458,11 @@ function onDiningClick(event) {
 
 async function onReserveTableSubmit(event) {
   event.preventDefault();
+  if (!auth.isLoggedIn()) {
+    auth.requireLogin();
+    return;
+  }
+
   elements.reserveAlert.innerHTML = '';
   ui.clearFieldErrors(elements.reserveForm);
   elements.reserveForm.classList.add('was-validated');

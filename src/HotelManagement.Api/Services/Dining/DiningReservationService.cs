@@ -30,8 +30,13 @@ public class DiningReservationService : IDiningReservationService
         _clock = clock;
     }
 
-    public async Task<DiningReservationDto> CreateAsync(CreateDiningReservationRequest request, CurrentUser? currentUser)
+    public async Task<DiningReservationDto> CreateAsync(CreateDiningReservationRequest request, CurrentUser currentUser)
     {
+        if (currentUser is null)
+        {
+            throw new UnauthorizedException("Authentication is required.");
+        }
+
         var venueKey = request.VenueId?.Trim().ToLowerInvariant() ?? string.Empty;
         if (!Venues.TryGetValue(venueKey, out var venueName))
         {

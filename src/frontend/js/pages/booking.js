@@ -283,6 +283,7 @@ function renderConfirmation(res) {
           <dd class="col-sm-8">${ui.escapeHtml(ui.formatDate(res.checkInDate))} – ${ui.escapeHtml(ui.formatDate(res.checkOutDate))} (${ui.escapeHtml(formatNights(res.nights))})</dd>
           <dt class="col-sm-4 text-muted fw-normal">${ui.escapeHtml(t('booking.guestsLabel'))}</dt>
           <dd class="col-sm-8">${ui.escapeHtml(formatGuestsLabel(res.numberOfGuests))}</dd>
+          ${res.notes ? `<dt class="col-sm-4 text-muted fw-normal">${ui.escapeHtml(t('booking.notesLabel'))}</dt><dd class="col-sm-8">${ui.escapeHtml(res.notes)}</dd>` : ''}
           <dt class="col-sm-4 text-muted fw-normal">${ui.escapeHtml(t('booking.totalPrice'))}</dt>
           <dd class="col-sm-8 fw-bold tabular-nums">${ui.escapeHtml(ui.formatMoney(res.totalPrice))}</dd>
         </dl>

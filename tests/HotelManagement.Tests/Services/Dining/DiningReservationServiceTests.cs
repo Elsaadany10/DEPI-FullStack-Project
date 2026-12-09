@@ -46,29 +46,27 @@ public class DiningReservationServiceTests
         Assert.StartsWith("DIN-", result.ReservationCode);
         Assert.Equal("Al-Nile Terrace", result.VenueName);
         Assert.Equal(1, result.GuestUserId);
+        Assert.Equal("mona@example.com", result.GuestEmail);
+        Assert.Equal("Window table", result.Notes);
         Assert.Equal(DiningReservationStatus.Confirmed, result.Status);
         Assert.Single(await db.DiningReservations.ToListAsync());
     }
 
     [Fact]
-    public async Task CreateAsync_AnonymousVisitor_SavesWithoutGuestUserId()
+    public async Task CreateAsync_NullCaller_ThrowsUnauthorizedException()
     {
         // Arrange
         var (service, _) = CreateSut();
 
-        // Act
-        var result = await service.CreateAsync(new CreateDiningReservationRequest
+        // Act & Assert
+        await Assert.ThrowsAsync<UnauthorizedException>(() => service.CreateAsync(new CreateDiningReservationRequest
         {
             VenueId = "rooftop",
             ReservationDate = Today.AddDays(1),
             ReservationTime = "20:30",
             PartySize = 4,
             GuestName = "Walk-in Visitor"
-        }, null);
-
-        // Assert
-        Assert.Null(result.GuestUserId);
-        Assert.Equal("Lotus Rooftop Lounge", result.VenueName);
+        }, null!));
     }
 
     [Fact]
@@ -104,7 +102,8 @@ public class DiningReservationServiceTests
             ReservationDate = Today,
             ReservationTime = "19:30",
             PartySize = 2,
-            GuestName = "Mona Adel"
+            GuestName = "Mona Adel",
+            Notes = "Quiet corner"
         }, Guest1);
         await service.CreateAsync(new CreateDiningReservationRequest
         {
@@ -121,6 +120,7 @@ public class DiningReservationServiceTests
         // Assert
         var item = Assert.Single(my);
         Assert.Equal("terrace", item.VenueId);
+        Assert.Equal("Quiet corner", item.Notes);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class DiningReservationServiceTests
             ReservationTime = "19:30",
             PartySize = 2,
             GuestName = "Guest A"
-        }, null);
+        }, Guest1);
         await service.CreateAsync(new CreateDiningReservationRequest
         {
             VenueId = "cafe",
@@ -143,7 +143,7 @@ public class DiningReservationServiceTests
             ReservationTime = "11:00",
             PartySize = 2,
             GuestName = "Guest B"
-        }, null);
+        }, Guest2);
 
         // Act
         var filtered = await service.ListAllAsync(null, "cafe", null);
@@ -183,7 +183,7 @@ public class DiningReservationServiceTests
             ReservationTime = "21:30",
             PartySize = 3,
             GuestName = "Sara Guest"
-        }, null);
+        }, Guest1);
 
         // Act
         var seated = await service.SeatAsync(created.Id);

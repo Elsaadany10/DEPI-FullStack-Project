@@ -517,4 +517,88 @@ public class ReservationCreateTests
         // Assert
         Assert.Equal("101", result.Room.RoomNumber);
     }
+
+    [Fact]
+    public async Task CreateAsync_ReceptionistBooksForGuest_AssignsTargetGuestAndPreservesNotes()
+    {
+        // Arrange
+        var (service, db, _) = CreateSut();
+        await SeedRoomTypeWithRoomsAsync(db, price: 1200m, maxGuests: 2, rooms: new[] { (1, "201", RoomStatus.Available) });
+        var receptionist = new CurrentUser(99, "sara@nileview.example", Roles.Receptionist);
+
+        // Act
+        var result = await service.CreateAsync(new CreateReservationRequest
+        {
+            GuestUserId = 7,
+            RoomTypeId = 1,
+            CheckInDate = Today.AddDays(1),
+            CheckOutDate = Today.AddDays(3),
+            NumberOfGuests = 2,
+            Notes = "Early check-in"
+        }, receptionist);
+
+        // Assert
+        Assert.Equal(ReservationStatus.Confirmed, result.Status);
+        Assert.Equal(7, result.Guest.Id);
+        Assert.Equal("mona@example.com", result.Guest.Email);
+        Assert.Equal("Early check-in", result.Notes);
+    }
+
+    [Fact]
+    public async Task CreateAsync_GuestSpecifiesAnotherGuestUserId_ThrowsForbiddenException()
+    {
+        // Arrange
+        var (service, db, _) = CreateSut();
+        await SeedRoomTypeWithRoomsAsync(db, rooms: new[] { (1, "201", RoomStatus.Available) });
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.CreateAsync(new CreateReservationRequest
+        {
+            GuestUserId = 999,
+            RoomTypeId = 1,
+            CheckInDate = Today.AddDays(1),
+            CheckOutDate = Today.AddDays(3),
+            NumberOfGuests = 1
+        }, GuestCaller));
+    }
+
+    [Fact]
+    public async Task CreateAsync_StaffBooksForUnknownGuest_ThrowsNotFoundException()
+    {
+        // Arrange
+        var (service, db, _) = CreateSut();
+        await SeedRoomTypeWithRoomsAsync(db, rooms: new[] { (1, "201", RoomStatus.Available) });
+        var receptionist = new CurrentUser(99, "sara@nileview.example", Roles.Receptionist);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<NotFoundException>(() => service.CreateAsync(new CreateReservationRequest
+        {
+            GuestUserId = 999,
+            RoomTypeId = 1,
+            CheckInDate = Today.AddDays(1),
+            CheckOutDate = Today.AddDays(3),
+            NumberOfGuests = 1
+        }, receptionist));
+    }
+
+    [Fact]
+    public async Task CreateAsync_StaffBooksForInactiveGuest_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, db, _) = CreateSut();
+        await SeedRoomTypeWithRoomsAsync(db, rooms: new[] { (1, "201", RoomStatus.Available) });
+        db.Users.Add(TestData.CreateUser(id: 88, fullName: "Inactive Guest", email: "inactive@example.com", role: UserRole.Guest, isActive: false));
+        await db.SaveChangesAsync();
+        var receptionist = new CurrentUser(99, "sara@nileview.example", Roles.Receptionist);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(new CreateReservationRequest
+        {
+            GuestUserId = 88,
+            RoomTypeId = 1,
+            CheckInDate = Today.AddDays(1),
+            CheckOutDate = Today.AddDays(3),
+            NumberOfGuests = 1
+        }, receptionist));
+    }
 }

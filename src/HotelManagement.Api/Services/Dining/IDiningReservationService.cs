@@ -6,7 +6,7 @@ namespace HotelManagement.Api.Services.Dining;
 
 public interface IDiningReservationService
 {
-    Task<DiningReservationDto> CreateAsync(CreateDiningReservationRequest request, CurrentUser? currentUser);
+    Task<DiningReservationDto> CreateAsync(CreateDiningReservationRequest request, CurrentUser currentUser);
     Task<IReadOnlyList<DiningReservationDto>> GetMyAsync(int userId);
     Task<IReadOnlyList<DiningReservationDto>> ListAllAsync(DiningReservationStatus? status, string? venueId, string? search);
     Task<DiningReservationDto> CancelAsync(int id, CurrentUser currentUser);
