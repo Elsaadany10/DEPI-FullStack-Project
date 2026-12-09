@@ -61,13 +61,17 @@
               <div id="dev-otp-notice" class="alert alert-info small d-none" role="status"></div>
               <form id="verify-otp-form" novalidate>
                 <div class="mb-3">
+                  <label for="verify-otp-email" class="form-label" id="verify-otp-email-label">Email</label>
+                  <input id="verify-otp-email" type="email" class="form-control" readonly>
+                </div>
+                <div class="mb-3">
                   <label for="verify-otp-code" class="form-label" id="verify-otp-label">6-Digit Verification Code <span class="text-danger">*</span></label>
                   <input id="verify-otp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="\d{6}" class="form-control form-control-lg text-center fw-bold" placeholder="123456" required>
                   <div class="invalid-feedback" id="verify-otp-err">Please enter the 6-digit code.</div>
                 </div>
                 <div class="d-grid gap-2 mb-3">
                   <button id="verify-otp-submit-btn" type="submit" class="btn btn-primary">Verify &amp; Sign In</button>
-                  <button id="resend-otp-btn" type="button" class="btn btn-outline-primary">Resend Code</button>
+                  <button id="resend-otp-btn" type="button" class="btn btn-outline-primary">Resend OTP</button>
                 </div>
                 <div class="text-center">
                   <button id="back-to-register-btn" type="button" class="btn btn-link btn-sm text-muted">Use a different email</button>

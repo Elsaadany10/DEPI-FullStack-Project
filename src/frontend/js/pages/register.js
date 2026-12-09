@@ -35,6 +35,8 @@ const elements = {
   verifySubtitle: document.getElementById('verify-otp-subtitle'),
   devOtpNotice: document.getElementById('dev-otp-notice'),
   verifyForm: document.getElementById('verify-otp-form'),
+  verifyEmailLabel: document.getElementById('verify-otp-email-label'),
+  verifyEmailInput: document.getElementById('verify-otp-email'),
   verifyCodeLabel: document.getElementById('verify-otp-label'),
   verifyCodeInput: document.getElementById('verify-otp-code'),
   verifyCodeErr: document.getElementById('verify-otp-err'),
@@ -87,6 +89,8 @@ function renderStaticTexts() {
   if (elements.verifySubtitle) {
     elements.verifySubtitle.textContent = t('auth.verifySubtitle', { email: pendingEmail });
   }
+  if (elements.verifyEmailLabel) elements.verifyEmailLabel.textContent = t('auth.email');
+  if (elements.verifyEmailInput) elements.verifyEmailInput.value = pendingEmail;
   if (elements.verifyCodeLabel) {
     elements.verifyCodeLabel.innerHTML = `${ui.escapeHtml(t('auth.otpLabel'))} <span class="text-danger">*</span>`;
   }
@@ -111,9 +115,25 @@ function renderStaticTexts() {
   }
 }
 
+function syncVerifyQueryParam(email) {
+  const url = new URL(window.location.href);
+  if (email) {
+    url.searchParams.set('verifyEmail', email);
+  } else {
+    url.searchParams.delete('verifyEmail');
+  }
+  url.searchParams.delete('resend');
+  window.history.replaceState({}, '', url.toString());
+}
+
 function showVerificationStep(email, devOtpCode = null) {
+  auth.clearSession();
   pendingEmail = email;
   pendingDevCode = devOtpCode;
+  if (elements.verifyEmailInput) {
+    elements.verifyEmailInput.value = email;
+  }
+  syncVerifyQueryParam(email);
   elements.form.classList.add('d-none');
   elements.verifySection?.classList.remove('d-none');
   elements.verifyForm?.classList.remove('was-validated');
@@ -128,6 +148,7 @@ function showVerificationStep(email, devOtpCode = null) {
 function showRegistrationStep() {
   pendingEmail = '';
   pendingDevCode = null;
+  syncVerifyQueryParam('');
   elements.verifySection?.classList.add('d-none');
   elements.form.classList.remove('d-none');
   renderStaticTexts();
@@ -195,12 +216,14 @@ async function init() {
   const verifyEmail = params.get('verifyEmail')?.trim();
   if (verifyEmail && EMAIL_STRICT_REGEX.test(verifyEmail)) {
     showVerificationStep(verifyEmail);
-    try {
-      const dispatch = await api.post('auth/resend-verification-otp', { email: verifyEmail });
-      pendingDevCode = dispatch.devOtpCode || null;
-      renderStaticTexts();
-    } catch {
-      // Keep verification step ready even if resend notice isn't displayed.
+    if (params.get('resend') === '1') {
+      try {
+        const dispatch = await api.post('auth/resend-verification-otp', { email: verifyEmail });
+        pendingDevCode = dispatch.devOtpCode || null;
+        renderStaticTexts();
+      } catch {
+        // Keep verification step ready even if resend notice isn't displayed.
+      }
     }
   }
 }
@@ -227,7 +250,8 @@ async function onSubmit(event) {
       phone: elements.phone.value.trim() || null
     });
 
-    if (data.requiresVerification || !data.token) {
+    if (data.requiresVerification || !data.token || data.user?.isEmailVerified === false) {
+      auth.clearSession();
       showVerificationStep(data.user?.email || email, data.devOtpCode || null);
       if (data.message) {
         ui.showAlert(elements.alert, 'success', data.message);
@@ -235,8 +259,9 @@ async function onSubmit(event) {
       return;
     }
 
-    auth.saveSession(data.token, data.user);
-    window.location.href = getSafeReturnUrl() || 'rooms.html';
+    if (auth.saveSession(data.token, data.user)) {
+      window.location.href = getSafeReturnUrl() || 'rooms.html';
+    }
   } catch (err) {
     ui.showAlert(elements.alert, 'danger', err.message || 'Registration failed.');
     if (err.errors) {
@@ -265,9 +290,10 @@ async function onVerifySubmit(event) {
       code: elements.verifyCodeInput.value.trim()
     });
 
-    auth.saveSession(data.token, data.user);
-    ui.toast('success', t('auth.verifySuccess'));
-    window.location.href = getSafeReturnUrl() || 'rooms.html';
+    if (auth.saveSession(data.token, data.user)) {
+      ui.toast('success', t('auth.verifySuccess'));
+      window.location.href = getSafeReturnUrl() || 'rooms.html';
+    }
   } catch (err) {
     ui.showAlert(elements.alert, 'danger', err.message || 'Verification failed.');
     if (err.errors) {
