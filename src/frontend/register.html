@@ -26,20 +26,20 @@
                 <div class="col-12 col-md-6">
                   <label for="reg-fullname" class="form-label" id="reg-fullname-label">Full Name <span class="text-danger">*</span></label>
                   <input id="reg-fullname" name="fullName" type="text" minlength="2" maxlength="100" class="form-control" autocomplete="name" required>
-                  <div class="invalid-feedback" id="reg-fullname-err">Full name must be 2 to 100 characters.</div>
+                  <div class="invalid-feedback" id="reg-fullname-err">Full name must contain at least 2 letters and no digits.</div>
                 </div>
 
                 <div class="col-12 col-md-6">
                   <label for="reg-phone" class="form-label" id="reg-phone-label">Phone</label>
                   <input id="reg-phone" name="phone" type="tel" maxlength="20" class="form-control" autocomplete="tel" aria-describedby="reg-phone-help">
                   <div id="reg-phone-help" class="form-text">Optional, 7–20 digits, spaces, + or -.</div>
-                  <div class="invalid-feedback"></div>
+                  <div class="invalid-feedback" id="reg-phone-err"></div>
                 </div>
 
                 <div class="col-12">
                   <label for="reg-email" class="form-label" id="reg-email-label">Email <span class="text-danger">*</span></label>
                   <input id="reg-email" name="email" type="email" maxlength="150" class="form-control" autocomplete="email" required>
-                  <div class="invalid-feedback" id="reg-email-err">Please enter a valid email address.</div>
+                  <div class="invalid-feedback" id="reg-email-err">Please enter a valid email address with a full domain.</div>
                 </div>
 
                 <div class="col-12">
@@ -54,6 +54,26 @@
                 <button id="register-submit-btn" type="submit" class="btn btn-primary">Create Account</button>
               </div>
             </form>
+
+            <section id="verify-otp-section" class="d-none" aria-labelledby="verify-otp-title">
+              <h2 class="h4 mb-1" id="verify-otp-title">Verify Your Email</h2>
+              <p class="text-muted small mb-3" id="verify-otp-subtitle"></p>
+              <div id="dev-otp-notice" class="alert alert-info small d-none" role="status"></div>
+              <form id="verify-otp-form" novalidate>
+                <div class="mb-3">
+                  <label for="verify-otp-code" class="form-label" id="verify-otp-label">6-Digit Verification Code <span class="text-danger">*</span></label>
+                  <input id="verify-otp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="\d{6}" class="form-control form-control-lg text-center fw-bold" placeholder="123456" required>
+                  <div class="invalid-feedback" id="verify-otp-err">Please enter the 6-digit code.</div>
+                </div>
+                <div class="d-grid gap-2 mb-3">
+                  <button id="verify-otp-submit-btn" type="submit" class="btn btn-primary">Verify &amp; Sign In</button>
+                  <button id="resend-otp-btn" type="button" class="btn btn-outline-primary">Resend Code</button>
+                </div>
+                <div class="text-center">
+                  <button id="back-to-register-btn" type="button" class="btn btn-link btn-sm text-muted">Use a different email</button>
+                </div>
+              </form>
+            </section>
 
             <p class="small text-muted mb-0 text-center">
               <span id="reg-already">Already registered?</span>

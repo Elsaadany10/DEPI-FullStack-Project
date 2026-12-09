@@ -11,6 +11,7 @@ const elements = {
   emailErr: document.getElementById('login-email-err'),
   passwordLabel: document.getElementById('login-password-label'),
   passwordErr: document.getElementById('login-password-err'),
+  forgotLink: document.getElementById('forgot-password-link'),
   newGuest: document.getElementById('login-new-guest'),
   form: document.getElementById('login-form'),
   email: document.getElementById('login-email'),
@@ -60,6 +61,7 @@ function renderStaticTexts() {
   if (elements.emailErr) elements.emailErr.textContent = t('validation.invalidEmail');
   elements.passwordLabel.innerHTML = `${ui.escapeHtml(t('auth.password'))} <span class="text-danger">*</span>`;
   if (elements.passwordErr) elements.passwordErr.textContent = t('validation.passwordRequired');
+  if (elements.forgotLink) elements.forgotLink.textContent = t('auth.forgotLink');
   elements.submitBtn.textContent = t('auth.loginBtn');
   elements.submitBtn.dataset.originalText = t('auth.loginBtn');
   elements.newGuest.textContent = t('auth.newGuest');
@@ -105,7 +107,19 @@ async function onSubmit(event) {
     auth.saveSession(data.token, data.user);
     redirectAfterAuth(data.user);
   } catch (err) {
-    ui.showAlert(elements.alert, 'danger', err.message || 'Login failed.');
+    if (err.status === 403 && /verif/i.test(err.message || '')) {
+      const verifyHref = `register.html?verifyEmail=${encodeURIComponent(elements.email.value.trim())}`;
+      elements.alert.innerHTML = `
+        <div class="alert alert-warning" role="alert">
+          <div>${ui.escapeHtml(err.message)}</div>
+          <div class="mt-2">
+            <a href="${verifyHref}" class="btn btn-sm btn-primary">${ui.escapeHtml(t('auth.verifyAccountLink'))}</a>
+          </div>
+        </div>
+      `;
+    } else {
+      ui.showAlert(elements.alert, 'danger', err.message || 'Login failed.');
+    }
     if (err.errors) {
       ui.showFieldErrors(elements.form, err.errors);
     }

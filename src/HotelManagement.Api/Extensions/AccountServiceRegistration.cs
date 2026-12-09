@@ -1,6 +1,7 @@
 using HotelManagement.Api.Models;
 using HotelManagement.Api.Services.Auth;
 using HotelManagement.Api.Services.Dashboard;
+using HotelManagement.Api.Services.Email;
 using HotelManagement.Api.Services.Payments;
 using HotelManagement.Api.Services.Rooms;
 using HotelManagement.Api.Services.RoomTypes;
@@ -15,6 +16,8 @@ public static class AccountServiceRegistration
     public static IServiceCollection AddAccountServices(this IServiceCollection services)
     {
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoomTypeService, RoomTypeService>();

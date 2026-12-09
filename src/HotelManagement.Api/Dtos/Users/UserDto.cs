@@ -10,5 +10,6 @@ public class UserDto
     public string? Phone { get; set; }
     public UserRole Role { get; set; }
     public bool IsActive { get; set; }
+    public bool IsEmailVerified { get; set; }
     public DateTime CreatedAt { get; set; }
 }

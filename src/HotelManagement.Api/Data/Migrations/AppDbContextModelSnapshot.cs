@@ -17,7 +17,7 @@ namespace HotelManagement.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -93,6 +93,72 @@ namespace HotelManagement.Api.Data.Migrations
                             t.HasCheckConstraint("CK_DiningReservations_PartySize", "[PartySize] > 0");
 
                             t.HasCheckConstraint("CK_DiningReservations_Status", "[Status] IN ('Confirmed', 'Seated', 'Completed', 'Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("HotelManagement.Api.Models.EmailOtp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CodeSalt")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MaxAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(5);
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Purpose")
+                        .HasDatabaseName("IX_EmailOtps_UserId_Purpose");
+
+                    b.HasIndex("Email", "Purpose", "CreatedAt")
+                        .HasDatabaseName("IX_EmailOtps_Email_Purpose_CreatedAt");
+
+                    b.ToTable("EmailOtps", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailOtps_Attempts", "[AttemptCount] >= 0 AND [MaxAttempts] > 0");
+
+                            t.HasCheckConstraint("CK_EmailOtps_Purpose", "[Purpose] IN ('AccountVerification', 'PasswordReset')");
                         });
                 });
 
@@ -327,6 +393,11 @@ namespace HotelManagement.Api.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsEmailVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -361,6 +432,17 @@ namespace HotelManagement.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("GuestUser");
+                });
+
+            modelBuilder.Entity("HotelManagement.Api.Models.EmailOtp", b =>
+                {
+                    b.HasOne("HotelManagement.Api.Models.User", "User")
+                        .WithMany("EmailOtps")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HotelManagement.Api.Models.Payment", b =>
@@ -429,6 +511,8 @@ namespace HotelManagement.Api.Data.Migrations
 
             modelBuilder.Entity("HotelManagement.Api.Models.User", b =>
                 {
+                    b.Navigation("EmailOtps");
+
                     b.Navigation("RecordedPayments");
 
                     b.Navigation("Reservations");

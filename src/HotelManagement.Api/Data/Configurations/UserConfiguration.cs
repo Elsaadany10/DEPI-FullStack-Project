@@ -39,6 +39,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired()
             .HasDefaultValue(true);
 
+        builder.Property(u => u.IsEmailVerified)
+            .IsRequired()
+            .HasDefaultValue(true);
+
         builder.Property(u => u.CreatedAt)
             .IsRequired()
             .HasColumnType("datetime2");

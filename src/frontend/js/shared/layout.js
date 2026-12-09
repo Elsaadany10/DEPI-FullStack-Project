@@ -1,6 +1,7 @@
+import { api } from './api.js';
 import { getUser, logout } from './auth.js';
 import { applyDocumentLang, getLang, onLangChange, t, toggleLang } from './i18n.js';
-import { escapeHtml } from './ui.js';
+import { clearFieldErrors, escapeHtml, setButtonBusy, showAlert, showFieldErrors, toast } from './ui.js';
 
 function getBasePrefix() {
   return window.location.pathname.includes('/admin/') ? '../' : './';
@@ -101,6 +102,8 @@ export function render({ activeKey = '', title = '', titleKey = '' } = {}) {
           ${escapeHtml(user.fullName)} (${escapeHtml(roleLabel)})
         </button>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="user-menu-btn">
+          <li><button type="button" class="dropdown-item" id="nav-change-password-btn">${escapeHtml(t('nav.changePassword'))}</button></li>
+          <li><hr class="dropdown-divider"></li>
           <li><button type="button" class="dropdown-item text-danger" id="nav-logout-btn">${escapeHtml(t('nav.logout'))}</button></li>
         </ul>
       </li>
@@ -154,8 +157,11 @@ export function render({ activeKey = '', title = '', titleKey = '' } = {}) {
   }
   navHost.innerHTML = navbarHtml;
 
+  document.getElementById('nav-change-password-btn')?.addEventListener('click', () => openChangePasswordModal());
   document.getElementById('nav-logout-btn')?.addEventListener('click', () => logout());
   document.getElementById('nav-lang-toggle')?.addEventListener('click', () => toggleLang());
+
+  syncChangePasswordModalTexts();
 
   let footerHost = document.getElementById('app-footer');
   if (!footerHost) {
@@ -178,4 +184,139 @@ export function render({ activeKey = '', title = '', titleKey = '' } = {}) {
       render(lastRenderOptions);
     });
   }
+}
+
+function ensureChangePasswordModal() {
+  let modalEl = document.getElementById('app-change-password-modal');
+  if (modalEl) {
+    return modalEl;
+  }
+
+  modalEl = document.createElement('div');
+  modalEl.id = 'app-change-password-modal';
+  modalEl.className = 'modal fade';
+  modalEl.tabIndex = -1;
+  modalEl.setAttribute('aria-hidden', 'true');
+  modalEl.setAttribute('aria-labelledby', 'cp-modal-title');
+  modalEl.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="cp-modal-title"></h2>
+          <button type="button" class="btn-close" id="cp-close-x" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="cp-form" novalidate>
+          <div class="modal-body">
+            <div id="cp-alert" aria-live="polite"></div>
+            <div class="mb-3">
+              <label for="cp-current" class="form-label" id="cp-current-label"></label>
+              <input id="cp-current" name="currentPassword" type="password" class="form-control" autocomplete="current-password" required>
+              <div class="invalid-feedback" id="cp-current-err"></div>
+            </div>
+            <div class="mb-3">
+              <label for="cp-new" class="form-label" id="cp-new-label"></label>
+              <input id="cp-new" name="newPassword" type="password" minlength="8" maxlength="64" class="form-control" autocomplete="new-password" required>
+              <div class="form-text" id="cp-new-help"></div>
+              <div class="invalid-feedback" id="cp-new-err"></div>
+            </div>
+            <div class="mb-0">
+              <label for="cp-confirm" class="form-label" id="cp-confirm-label"></label>
+              <input id="cp-confirm" name="confirmNewPassword" type="password" minlength="8" maxlength="64" class="form-control" autocomplete="new-password" required>
+              <div class="invalid-feedback" id="cp-confirm-err"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" id="cp-cancel-btn" data-bs-dismiss="modal"></button>
+            <button type="submit" class="btn btn-primary" id="cp-submit-btn"></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalEl);
+
+  const form = modalEl.querySelector('#cp-form');
+  const currentInput = modalEl.querySelector('#cp-current');
+  const newInput = modalEl.querySelector('#cp-new');
+  const confirmInput = modalEl.querySelector('#cp-confirm');
+  const alertEl = modalEl.querySelector('#cp-alert');
+  const submitBtn = modalEl.querySelector('#cp-submit-btn');
+
+  const clearConfirmValidity = () => confirmInput.setCustomValidity('');
+  newInput.addEventListener('input', clearConfirmValidity);
+  confirmInput.addEventListener('input', clearConfirmValidity);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    alertEl.innerHTML = '';
+    clearFieldErrors(form);
+    newInput.setCustomValidity('');
+    confirmInput.setCustomValidity('');
+
+    const newPwd = newInput.value;
+    if (newPwd.length < 8 || newPwd.length > 64 || !/[a-zA-Z]/.test(newPwd) || !/\d/.test(newPwd)) {
+      newInput.setCustomValidity(t('validation.passwordPolicy'));
+    }
+    if (confirmInput.value !== newPwd) {
+      confirmInput.setCustomValidity(t('validation.passwordMismatch'));
+    }
+
+    form.classList.add('was-validated');
+    if (!form.checkValidity()) {
+      return;
+    }
+
+    setButtonBusy(submitBtn, true);
+    try {
+      await api.post('auth/change-password', {
+        currentPassword: currentInput.value,
+        newPassword: newPwd
+      });
+      window.bootstrap?.Modal?.getOrCreateInstance(modalEl)?.hide();
+      toast('success', t('auth.changePwdSuccess'));
+    } catch (err) {
+      showAlert(alertEl, 'danger', err.message || 'Could not update password.');
+      if (err.errors) {
+        showFieldErrors(form, err.errors);
+      }
+    } finally {
+      setButtonBusy(submitBtn, false);
+    }
+  });
+
+  syncChangePasswordModalTexts();
+  return modalEl;
+}
+
+function syncChangePasswordModalTexts() {
+  const modalEl = document.getElementById('app-change-password-modal');
+  if (!modalEl) return;
+
+  modalEl.querySelector('#cp-modal-title').textContent = t('auth.changePwdTitle');
+  modalEl.querySelector('#cp-close-x').setAttribute('aria-label', t('ui.close'));
+  modalEl.querySelector('#cp-current-label').innerHTML = `${escapeHtml(t('auth.currentPassword'))} <span class="text-danger">*</span>`;
+  modalEl.querySelector('#cp-current-err').textContent = t('validation.passwordRequired');
+  modalEl.querySelector('#cp-new-label').innerHTML = `${escapeHtml(t('auth.newPassword'))} <span class="text-danger">*</span>`;
+  modalEl.querySelector('#cp-new-help').textContent = t('auth.passwordHelp');
+  modalEl.querySelector('#cp-new-err').textContent = t('validation.passwordPolicy');
+  modalEl.querySelector('#cp-confirm-label').innerHTML = `${escapeHtml(t('auth.confirmNewPassword'))} <span class="text-danger">*</span>`;
+  modalEl.querySelector('#cp-confirm-err').textContent = t('validation.passwordMismatch');
+  modalEl.querySelector('#cp-cancel-btn').textContent = t('ui.cancel');
+  const submitBtn = modalEl.querySelector('#cp-submit-btn');
+  submitBtn.textContent = t('auth.changePwdBtn');
+  submitBtn.dataset.originalText = t('auth.changePwdBtn');
+}
+
+function openChangePasswordModal() {
+  const modalEl = ensureChangePasswordModal();
+  syncChangePasswordModalTexts();
+  const form = modalEl.querySelector('#cp-form');
+  const alertEl = modalEl.querySelector('#cp-alert');
+  alertEl.innerHTML = '';
+  clearFieldErrors(form);
+  form.classList.remove('was-validated');
+  form.reset();
+  modalEl.querySelector('#cp-new').setCustomValidity('');
+  modalEl.querySelector('#cp-confirm').setCustomValidity('');
+  window.bootstrap?.Modal?.getOrCreateInstance(modalEl)?.show();
 }
