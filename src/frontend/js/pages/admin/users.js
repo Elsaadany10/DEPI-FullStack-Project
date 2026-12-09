@@ -204,7 +204,10 @@ function renderTable(users) {
     const isSelf = currentUser && currentUser.id === u.id;
     const statusText = u.isActive ? 'Active' : 'Inactive';
     const quickDeactivate = u.isActive && !isSelf
-      ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="deactivate" data-id="${u.id}" data-name="${ui.escapeHtml(u.fullName)}">${ui.escapeHtml(t('admin.deactivate'))}</button>`
+      ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-action="deactivate" data-id="${u.id}" data-name="${ui.escapeHtml(u.fullName)}">${ui.escapeHtml(t('admin.deactivate'))}</button>`
+      : '';
+    const quickDelete = !isSelf
+      ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${u.id}" data-name="${ui.escapeHtml(u.fullName)}">${ui.escapeHtml(t('admin.delete'))}</button>`
       : '';
 
     return `
@@ -219,6 +222,7 @@ function renderTable(users) {
           <div class="d-inline-flex gap-1">
             <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit" data-id="${u.id}">${ui.escapeHtml(t('admin.edit'))}</button>
             ${quickDeactivate}
+            ${quickDelete}
           </div>
         </td>
       </tr>
@@ -316,6 +320,31 @@ async function onTableClick(event) {
       await loadUsers();
     } catch (err) {
       ui.showAlert(elements.pageAlert, 'danger', err.message || 'Could not deactivate user.');
+    } finally {
+      ui.setButtonBusy(button, false);
+    }
+  } else if (action === 'delete') {
+    const confirmed = await ui.confirm(
+      t('admin.users.deletePrompt', { name: target.fullName, email: target.email }),
+      {
+        title: t('admin.users.deleteTitle'),
+        confirmText: t('admin.delete'),
+        danger: true
+      }
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    elements.pageAlert.innerHTML = '';
+    ui.setButtonBusy(button, true);
+    try {
+      await api.delete(`users/${target.id}`);
+      ui.toast('success', t('admin.users.deleted', { name: target.fullName }));
+      await loadUsers();
+    } catch (err) {
+      const alertType = err.status === 409 ? 'warning' : 'danger';
+      ui.showAlert(elements.pageAlert, alertType, err.message || 'Could not delete user.');
     } finally {
       ui.setButtonBusy(button, false);
     }

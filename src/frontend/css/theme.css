@@ -476,7 +476,8 @@ h3 {
 }
 
 .stat-card .stat-number,
-.kpi-card .stat-number {
+.kpi-card .stat-number,
+.kpi-card-panel .stat-number {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.85rem;
   line-height: 1.15;
@@ -486,12 +487,14 @@ h3 {
 }
 
 [dir="rtl"] .stat-card .stat-number,
-[dir="rtl"] .kpi-card .stat-number {
+[dir="rtl"] .kpi-card .stat-number,
+[dir="rtl"] .kpi-card-panel .stat-number {
   font-family: 'Cairo', 'Tajawal', sans-serif;
 }
 
 .stat-card .stat-label,
-.kpi-card .stat-label {
+.kpi-card .stat-label,
+.kpi-card-panel .stat-label {
   font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 600;
@@ -567,6 +570,95 @@ h3 {
   color: #FFFFFF;
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(15, 35, 60, 0.14);
+}
+
+.dash-filter-bar {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 35, 60, 0.08);
+  border-radius: 0.9rem;
+  box-shadow: 0 8px 20px rgba(15, 35, 60, 0.05);
+}
+
+.dash-range-btn {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(15, 35, 60, 0.18);
+  background-color: #FAF8F4;
+  color: #0F233C;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.dash-range-btn:hover,
+.dash-range-btn:focus-visible {
+  border-color: #0F233C;
+  background-color: rgba(15, 35, 60, 0.06);
+  color: #0F233C;
+}
+
+.dash-range-btn.active {
+  background-color: #0F233C;
+  border-color: #0F233C;
+  color: #FFFFFF;
+}
+
+.kpi-card-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(15, 35, 60, 0.08);
+  background-color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(15, 35, 60, 0.06);
+}
+
+.kpi-card-panel::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 3px;
+  background-color: var(--kpi-accent, var(--brand-primary));
+}
+
+.kpi-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.kpi-metric-cell {
+  background-color: #F8F6F1;
+  border: 1px solid rgba(15, 35, 60, 0.06);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.45rem;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.kpi-metric-cell:hover {
+  border-color: var(--kpi-accent, #0F233C);
+  background-color: #F2EFE7;
+}
+
+.kpi-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.kpi-type-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.45rem;
+  background-color: #F8F6F1;
 }
 
 /* Buttons */

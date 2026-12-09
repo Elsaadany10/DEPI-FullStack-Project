@@ -19,9 +19,13 @@ public class DashboardController : ControllerBase
     }
 
     [HttpGet("summary")]
-    public async Task<ActionResult<DashboardSummaryDto>> Summary()
+    public async Task<ActionResult<DashboardSummaryDto>> Summary(
+        [FromQuery] DateOnly? date = null,
+        [FromQuery] string? range = null,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null)
     {
-        var result = await _dashboardService.GetSummaryAsync();
+        var result = await _dashboardService.GetSummaryAsync(date, range, from, to);
         return Ok(result);
     }
 }

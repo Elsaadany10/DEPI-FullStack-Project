@@ -55,4 +55,15 @@ public class UsersController : ControllerBase
         var result = await _userService.UpdateAsync(id, request, currentUser);
         return Ok(result);
     }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var currentUser = User.ToCurrentUser()
+            ?? throw new UnauthorizedException("Authentication is required.");
+
+        await _userService.DeleteAsync(id, currentUser);
+        return NoContent();
+    }
 }

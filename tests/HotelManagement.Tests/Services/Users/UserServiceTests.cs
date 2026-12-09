@@ -324,4 +324,177 @@ public class UserServiceTests
         var user = Assert.Single(result);
         Assert.Equal("inactive@example.com", user.Email);
     }
+
+    // TC-USR-16
+    [Fact]
+    public async Task DeleteAsync_GuestWithoutBookingsOrOtps_RemovesUserAndTransientOtps()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.Add(TestData.CreateUser(id: 10, email: "guest@example.com", role: UserRole.Guest));
+        db.EmailOtps.Add(new EmailOtp
+        {
+            UserId = 10,
+            Email = "guest@example.com",
+            Purpose = OtpPurpose.AccountVerification,
+            CodeHash = "hash",
+            CodeSalt = "salt",
+            CreatedAt = new DateTime(2026, 12, 1, 10, 0, 0),
+            ExpiresAt = new DateTime(2026, 12, 1, 10, 15, 0)
+        });
+        await db.SaveChangesAsync();
+
+        // Act
+        await service.DeleteAsync(10, AdminCaller);
+
+        // Assert
+        Assert.Empty(await db.Users.ToListAsync());
+        Assert.Empty(await db.EmailOtps.ToListAsync());
+    }
+
+    // TC-USR-17
+    [Fact]
+    public async Task DeleteAsync_StaffWithoutAuditRecords_RemovesUser()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.AddRange(
+            TestData.CreateUser(id: 1, email: "admin@nileview.example", role: UserRole.Admin),
+            TestData.CreateUser(id: 2, email: "sara@nileview.example", role: UserRole.Receptionist));
+        await db.SaveChangesAsync();
+
+        // Act
+        await service.DeleteAsync(2, AdminCaller);
+
+        // Assert
+        var remaining = await db.Users.SingleAsync();
+        Assert.Equal(1, remaining.Id);
+    }
+
+    // TC-USR-18
+    [Fact]
+    public async Task DeleteAsync_NonExistentUser_ThrowsNotFoundException()
+    {
+        // Arrange
+        var (service, _) = CreateSut();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<NotFoundException>(() => service.DeleteAsync(999, AdminCaller));
+    }
+
+    // TC-USR-19
+    [Fact]
+    public async Task DeleteAsync_AdminDeletesSelf_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.Add(TestData.CreateUser(id: 1, email: "admin@nileview.example", role: UserRole.Admin));
+        await db.SaveChangesAsync();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ValidationException>(() => service.DeleteAsync(1, AdminCaller));
+        Assert.Single(await db.Users.ToListAsync());
+    }
+
+    // TC-USR-20
+    [Fact]
+    public async Task DeleteAsync_UserWithHistoricalRoomReservation_ThrowsConflictAndPreservesUser()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.Add(TestData.CreateUser(id: 4, email: "mona@example.com", role: UserRole.Guest));
+        db.RoomTypes.Add(TestData.CreateRoomType(id: 1));
+        db.Rooms.Add(TestData.CreateRoom(id: 1, roomTypeId: 1));
+        db.Reservations.Add(new Reservation
+        {
+            Id = 1,
+            ReservationCode = "HTL-HIST01",
+            GuestUserId = 4,
+            RoomId = 1,
+            CheckInDate = new DateOnly(2026, 10, 1),
+            CheckOutDate = new DateOnly(2026, 10, 3),
+            NumberOfGuests = 1,
+            NightlyRate = 1000m,
+            TotalPrice = 2000m,
+            Status = ReservationStatus.CheckedOut,
+            CreatedAt = new DateTime(2026, 10, 1, 12, 0, 0)
+        });
+        await db.SaveChangesAsync();
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => service.DeleteAsync(4, AdminCaller));
+        Assert.Contains("room reservations", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(await db.Users.ToListAsync());
+    }
+
+    // TC-USR-21
+    [Fact]
+    public async Task DeleteAsync_UserWithDiningReservation_ThrowsConflictAndPreservesUser()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.Add(TestData.CreateUser(id: 4, email: "mona@example.com", role: UserRole.Guest));
+        db.DiningReservations.Add(new DiningReservation
+        {
+            Id = 1,
+            ReservationCode = "DIN-HIST01",
+            VenueId = "al-nile-terrace",
+            VenueName = "Al-Nile Terrace",
+            GuestUserId = 4,
+            GuestName = "Mona",
+            ReservationDate = new DateOnly(2026, 10, 2),
+            ReservationTime = "20:00",
+            PartySize = 2,
+            Status = DiningReservationStatus.Completed,
+            CreatedAt = new DateTime(2026, 10, 1, 12, 0, 0)
+        });
+        await db.SaveChangesAsync();
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => service.DeleteAsync(4, AdminCaller));
+        Assert.Contains("dining reservations", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(await db.Users.ToListAsync());
+    }
+
+    // TC-USR-22
+    [Fact]
+    public async Task DeleteAsync_StaffWithRecordedPayments_ThrowsConflictAndPreservesUser()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        db.Users.AddRange(
+            TestData.CreateUser(id: 2, email: "sara@nileview.example", role: UserRole.Receptionist),
+            TestData.CreateUser(id: 4, email: "mona@example.com", role: UserRole.Guest));
+        db.RoomTypes.Add(TestData.CreateRoomType(id: 1));
+        db.Rooms.Add(TestData.CreateRoom(id: 1, roomTypeId: 1));
+        db.Reservations.Add(new Reservation
+        {
+            Id = 1,
+            ReservationCode = "HTL-PAY01",
+            GuestUserId = 4,
+            RoomId = 1,
+            CheckInDate = new DateOnly(2026, 12, 1),
+            CheckOutDate = new DateOnly(2026, 12, 2),
+            NumberOfGuests = 1,
+            NightlyRate = 1000m,
+            TotalPrice = 1000m,
+            Status = ReservationStatus.CheckedIn,
+            CreatedAt = new DateTime(2026, 12, 1, 10, 0, 0)
+        });
+        db.Payments.Add(new Payment
+        {
+            Id = 1,
+            ReservationId = 1,
+            Amount = 500m,
+            Method = PaymentMethod.Cash,
+            PaidAt = new DateTime(2026, 12, 1, 11, 0, 0),
+            RecordedByUserId = 2
+        });
+        await db.SaveChangesAsync();
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => service.DeleteAsync(2, AdminCaller));
+        Assert.Contains("payment audit", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(await db.Users.FirstOrDefaultAsync(u => u.Id == 2));
+    }
 }

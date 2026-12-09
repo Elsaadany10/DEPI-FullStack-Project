@@ -21,6 +21,33 @@
 
             <div id="page-alert" aria-live="polite"></div>
 
+            <section id="login-verify-panel" class="border rounded-3 p-3 mb-4 bg-light-subtle d-none" aria-labelledby="login-verify-title">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                  <h2 class="h5 mb-1" id="login-verify-title">Verify Your Email</h2>
+                  <p class="text-muted small mb-0" id="login-verify-subtitle"></p>
+                </div>
+                <button type="button" class="btn-close" id="login-verify-close-btn" aria-label="Close"></button>
+              </div>
+              <div id="login-verify-alert" class="mt-2" aria-live="polite"></div>
+              <div id="login-dev-otp-notice" class="alert alert-info small d-none mt-2 mb-2" role="status"></div>
+              <form id="login-verify-form" class="mt-3" novalidate>
+                <div class="mb-3">
+                  <label for="login-verify-email" class="form-label" id="login-verify-email-label">Email</label>
+                  <input id="login-verify-email" type="email" class="form-control" readonly>
+                </div>
+                <div class="mb-3">
+                  <label for="login-verify-code" class="form-label" id="login-verify-code-label">6-Digit Verification Code <span class="text-danger">*</span></label>
+                  <input id="login-verify-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="\d{6}" class="form-control form-control-lg text-center fw-bold" placeholder="123456" required>
+                  <div class="invalid-feedback" id="login-verify-code-err">Please enter the 6-digit code.</div>
+                </div>
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-primary" id="login-verify-submit-btn">Verify &amp; Sign In</button>
+                  <button type="button" class="btn btn-outline-primary" id="login-resend-otp-btn">Resend OTP</button>
+                </div>
+              </form>
+            </section>
+
             <form id="login-form" novalidate>
               <div class="mb-3">
                 <label for="login-email" class="form-label" id="login-email-label">Email <span class="text-danger">*</span></label>
@@ -31,7 +58,7 @@
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   <label for="login-password" class="form-label mb-0" id="login-password-label">Password <span class="text-danger">*</span></label>
-                  <a id="forgot-password-link" href="forgot-password.html" class="small">Forgot password?</a>
+                  <a id="forgot-password-link" href="forgot-password.html" class="small fw-semibold text-decoration-none">Forgot password?</a>
                 </div>
                 <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" required>
                 <div class="invalid-feedback" id="login-password-err">Password is required.</div>

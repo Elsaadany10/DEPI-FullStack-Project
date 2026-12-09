@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { getUser, logout } from './auth.js';
+import { getUser, isLoggedIn, logout } from './auth.js';
 import { applyDocumentLang, getLang, onLangChange, t, toggleLang } from './i18n.js';
 import { clearFieldErrors, escapeHtml, setButtonBusy, showAlert, showFieldErrors, toast } from './ui.js';
 
@@ -65,7 +65,7 @@ export function render({ activeKey = '', title = '', titleKey = '' } = {}) {
   document.title = resolvedTitle === t('brand') ? t('brand') : `${resolvedTitle} - ${t('brand')}`;
 
   const prefix = getBasePrefix();
-  const user = getUser();
+  const user = isLoggedIn() ? getUser() : null;
   const role = user?.role || null;
   const items = getNavItems(role, prefix);
 

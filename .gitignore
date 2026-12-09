@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 **/appsettings.Production.json
 !**/appsettings.Example.json
 
+# WebDeploy publish settings
+nile-view-hotel.runasp.net-WebDeploy.publishsettings
+*.publishsettings

@@ -2,6 +2,7 @@ using System.Reflection;
 using HotelManagement.Api.Controllers;
 using HotelManagement.Api.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HotelManagement.Tests.Security;
@@ -80,6 +81,7 @@ public class AuthorizationAttributesTests
     [InlineData(typeof(UsersController), nameof(UsersController.ListActiveGuests), Policies.StaffOnly)]
     [InlineData(typeof(UsersController), nameof(UsersController.Create), Policies.AdminOnly)]
     [InlineData(typeof(UsersController), nameof(UsersController.Update), Policies.AdminOnly)]
+    [InlineData(typeof(UsersController), nameof(UsersController.Delete), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Create), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Update), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Deactivate), Policies.AdminOnly)]
@@ -107,5 +109,31 @@ public class AuthorizationAttributesTests
 
         // Assert
         Assert.Equal(expectedPolicy, actualPolicy);
+    }
+
+    // TC-SEC-05
+    [Theory]
+    [InlineData(Policies.StaffOnly, Roles.Admin, true)]
+    [InlineData(Policies.StaffOnly, Roles.Receptionist, true)]
+    [InlineData(Policies.StaffOnly, Roles.Guest, false)]
+    [InlineData(Policies.AdminOnly, Roles.Admin, true)]
+    [InlineData(Policies.AdminOnly, Roles.Receptionist, false)]
+    [InlineData(Policies.AdminOnly, Roles.Guest, false)]
+    public void RolePolicies_MatchExpectedRoleAccess(string policyName, string role, bool shouldAllow)
+    {
+        // Arrange
+        var options = new AuthorizationOptions();
+        AuthorizationPolicies.Configure(options);
+        var policy = options.GetPolicy(policyName);
+        Assert.NotNull(policy);
+
+        var rolesRequirement = policy!.Requirements.OfType<RolesAuthorizationRequirement>().Single();
+        var allowedRoles = rolesRequirement.AllowedRoles.ToHashSet(StringComparer.Ordinal);
+
+        // Act
+        var isAllowed = allowedRoles.Contains(role);
+
+        // Assert
+        Assert.Equal(shouldAllow, isAllowed);
     }
 }

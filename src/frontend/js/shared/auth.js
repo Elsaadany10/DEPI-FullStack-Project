@@ -5,24 +5,50 @@ function getBasePrefix() {
   return window.location.pathname.includes('/admin/') ? '../' : './';
 }
 
+export function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
 export function saveSession(token, user) {
-  localStorage.setItem(TOKEN_KEY, token);
+  const normalizedToken = typeof token === 'string' ? token.trim() : '';
+  if (!normalizedToken || !user || user.isEmailVerified === false) {
+    clearSession();
+    return false;
+  }
+
+  localStorage.setItem(TOKEN_KEY, normalizedToken);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
+  return true;
 }
 
 export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem(TOKEN_KEY);
+  return token && token.trim() ? token.trim() : null;
 }
 
 export function getUser() {
+  if (!getToken()) {
+    if (localStorage.getItem(USER_KEY) !== null) {
+      clearSession();
+    }
+    return null;
+  }
+
   const raw = localStorage.getItem(USER_KEY);
   if (!raw) {
     return null;
   }
 
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.isEmailVerified === false) {
+      clearSession();
+      return null;
+    }
+    return parsed;
   } catch {
+    clearSession();
     return null;
   }
 }
@@ -93,7 +119,6 @@ export function requireRole(...roles) {
 }
 
 export function logout() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
+  clearSession();
   window.location.href = `${getBasePrefix()}login.html`;
 }
