@@ -31,7 +31,7 @@
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   <label for="login-password" class="form-label mb-0" id="login-password-label">Password <span class="text-danger">*</span></label>
-                  <a id="forgot-password-link" href="forgot-password.html" class="small">Forgot password?</a>
+                  <a id="forgot-password-link" href="forgot-password.html" class="small fw-semibold text-decoration-none">Forgot password?</a>
                 </div>
                 <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" required>
                 <div class="invalid-feedback" id="login-password-err">Password is required.</div>
@@ -51,6 +51,36 @@
       </div>
     </div>
   </main>
+
+  <div id="login-verify-modal" class="modal fade" tabindex="-1" aria-hidden="true" aria-labelledby="login-verify-title">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="login-verify-title">Verify Your Email</h2>
+          <button type="button" class="btn-close" id="login-verify-close-x" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="login-verify-form" novalidate>
+          <div class="modal-body">
+            <p class="text-muted small mb-3" id="login-verify-subtitle"></p>
+            <div id="login-verify-alert" aria-live="polite"></div>
+            <div id="login-dev-otp-notice" class="alert alert-info small d-none" role="status"></div>
+            <div class="mb-0">
+              <label for="login-verify-code" class="form-label" id="login-verify-code-label">6-Digit Verification Code <span class="text-danger">*</span></label>
+              <input id="login-verify-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="\d{6}" class="form-control form-control-lg text-center fw-bold" placeholder="123456" required>
+              <div class="invalid-feedback" id="login-verify-code-err">Please enter the 6-digit code.</div>
+            </div>
+          </div>
+          <div class="modal-footer flex-wrap justify-content-between gap-2">
+            <button type="button" class="btn btn-outline-primary" id="login-resend-otp-btn">Resend OTP</button>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary" id="login-verify-cancel-btn" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="login-verify-submit-btn">Verify &amp; Sign In</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <div id="app-footer"></div>
 

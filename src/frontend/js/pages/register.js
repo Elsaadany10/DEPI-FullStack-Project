@@ -121,6 +121,7 @@ function showVerificationStep(email, devOtpCode = null) {
     elements.verifyCodeInput.value = '';
   }
   renderStaticTexts();
+  elements.verifySection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   elements.verifyCodeInput?.focus();
 }
 
@@ -226,7 +227,7 @@ async function onSubmit(event) {
       phone: elements.phone.value.trim() || null
     });
 
-    if (data.requiresVerification) {
+    if (data.requiresVerification || !data.token) {
       showVerificationStep(data.user?.email || email, data.devOtpCode || null);
       if (data.message) {
         ui.showAlert(elements.alert, 'success', data.message);
