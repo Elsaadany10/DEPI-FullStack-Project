@@ -104,76 +104,195 @@ Every tracked file and directory in the repository is assigned to a single prima
 
 ---
 
-## 4. Capstone Defense Playbook (Talking Points, Code Flows & Q&A)
+## 4. Capstone Defense Walkthrough (P1–P6)
+
+Each member below has a structured 4-part walkthrough: **(1) What Your Part Does**, **(2) Step-by-Step Code Flow Through Your Files**, **(3) Key Technical Points to Highlight**, and **(4) Likely Panel Questions**.
+
+---
 
 ### P1 — Team Leader, System Architect, Security & Data Foundation
-- **Key Talking Points:**
-  - Zero-duplication frontend hosting (`Program.cs` uses `PhysicalFileProvider` on `../frontend` locally, while `HotelManagement.Api.csproj` bundles `..\frontend\**` with `LinkBase="wwwroot"` during `dotnet publish` for MonsterASP.NET).
-  - Fail-fast startup configuration checks (`Jwt:Key` >= 32 chars, `ConnectionStrings:DefaultConnection` non-empty) and unified error handling (`ExceptionMiddleware` + `InvalidModelStateResponseFactory` + `JwtBearerEvents.OnChallenge`/`OnForbidden` all returning `ErrorResponse`).
-  - Relational schema integrity across 7 tables & 3 EF Core migrations (`DeleteBehavior.Restrict` on reservations/payments/dining to protect financial & booking history; `DeleteBehavior.Cascade` on `EmailOtps`).
-  - Cryptographic OTP security (`OtpService` + `SmtpEmailSender`): 6-digit `RandomNumberGenerator`, 16-byte random hex salt + SHA-256 hash, `CryptographicOperations.FixedTimeEquals`, 10-minute expiry, 5-attempt lockout, and multipart HTML/plain-text SMTP with safe non-Production console/`devOtpCode` fallback.
-- **Code Flow to Walk Through:**
-  - `Program.cs` -> `ExceptionMiddleware.InvokeAsync` -> `JwtTokenService.CreateToken` -> `AuthorizationPolicies.Configure` -> `OtpService.IssueAndSendAsync` / `VerifyAsync` -> `SmtpEmailSender.SendAsync`.
-- **Likely Panel Questions:**
-  1. *Why use `IClock` instead of `DateTime.UtcNow`?* Enables deterministic testing via `FakeClock` in `TestHelpers` for OTP expiry, check-in date boundaries, and dashboard historical date queries.
-  2. *How do you protect secrets in Git while deploying to MonsterASP.NET?* `appsettings.json` holds empty placeholders, local dev uses `dotnet user-secrets` (`UserSecretsId`), and `appsettings.Production.json` / `*.publishsettings` / `*.pubxml*` are gitignored.
-  3. *How does `AuthorizationAttributesTests` prevent accidental open endpoints?* Reflection scans every public controller action in `HotelManagement.Api` and asserts an explicit `[Authorize(Policy = ...)]` or `[AllowAnonymous]`.
 
-### P2 — Backend Engineer (Auth, Users, Room Inventory, Payments, Dashboard & Seeding)
-- **Key Talking Points:**
-  - End-to-end authentication & password lifecycle in `AuthService`: strict `AccountHelpers` validation (`FullName`, strict full-domain `Email`, `Phone`, 8–64 char alphanumeric `Password`), `IPasswordHasher<User>`, anti-enumeration login (`401` on bad credentials before checking `IsActive`/`IsEmailVerified`), `VerifyEmailAsync`, `ChangePasswordAsync`, and 3-step `ForgotPasswordAsync` -> `VerifyResetOtpAsync` (`consume: false`) -> `ResetPasswordAsync` (`consume: true`).
-  - Safe Admin User Governance in `UserService`: blocks self-deactivation, blocks self-demotion, prevents converting `Guest` <-> staff roles, and `DeleteAsync` guards against self-delete (`400`), last active `Admin` (`409`), and foreign-key audit history across `Reservations`, `DiningReservations`, and `Payments` (`409`), cleaning up `EmailOtps` for eligible deletions.
-  - `RoomTypeService` soft-deactivation (`IsActive = false`), `RoomService` maintenance guard (`409` if active reservation ends after today) and delete guard (`409` if any reservation exists), `PaymentService` overpayment protection (`Amount <= TotalPrice - TotalPaid`, <= 2 decimals), `DashboardService` date/range/past-date KPIs, and idempotent `DbInitializer`.
-- **Code Flow to Walk Through:**
-  - `AuthController.Register` / `Login` / `VerifyEmail` -> `AuthService` -> `AccountHelpers` -> `IOtpService` -> `UsersController.Delete` -> `UserService.DeleteAsync` -> `DashboardService.GetSummaryAsync`.
-- **Likely Panel Questions:**
-  1. *Why not hard-delete room types or users with reservations?* Hard-deleting would break historical `Reservations` and `Payments` audit trails (`DeleteBehavior.Restrict`); soft deactivation (`IsActive = false`) preserves historical reporting while blocking new bookings/logins.
-  2. *How does the Dashboard handle viewing a past date?* In `DashboardService.GetSummaryAsync`, when `selectedDate < today`, `isPastDate` includes `CheckedOut` reservations so historical occupancy, arrivals, departures, and in-house counts remain accurate.
+#### 1. What Your Part Does
+Builds the entire architectural, security, database, email-OTP infrastructure, and CI backbone of the platform. P1 ensures the application boots safely with validated secrets, serves both the API and static frontend without duplicating `wwwroot/`, enforces JWT/RBAC policies across all endpoints, models all 7 SQL Server tables and 3 EF Core migrations, and verifies cryptographic Email OTP delivery and security attributes automatically.
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Application Boot & Hosting (`Program.cs` & `HotelManagement.Api.csproj`):**
+   - Binds `JwtSettings` and `EmailSettings` from configuration and fails fast if `Jwt:Key` is missing/`< 32` characters or `ConnectionStrings:DefaultConnection` is empty.
+   - Registers `IClock` (`SystemClock`), `ITokenService` (`JwtTokenService`), `AddAccountServices()`, and `AddBookingServices()`.
+   - Configures unified `400` validation (`InvalidModelStateResponseFactory`) and `401`/`403` JWT events returning `ErrorResponse`, plus `ExceptionMiddleware` mapping domain exceptions (`400`, `401`, `403`, `404`, `409`, `500`).
+   - Serves `../frontend` via `PhysicalFileProvider` locally; during `dotnet publish`, `HotelManagement.Api.csproj` copies `..\frontend\**` into `wwwroot/` (`LinkBase="wwwroot"`). On startup, runs `dbContext.Database.MigrateAsync()` for relational DBs.
+2. **JWT & RBAC Authorization (`Security/`):**
+   - `JwtTokenService.CreateToken(User)` signs HMAC-SHA256 tokens containing `sub`, `NameIdentifier`, `email`, `Role`, and `role` claims.
+   - `AuthorizationPolicies.Configure` registers `GuestUp` (`Guest`, `Receptionist`, `Admin`), `StaffOnly` (`Receptionist`, `Admin`), and `AdminOnly` (`Admin`).
+   - Controllers extract the caller identity via `ClaimsPrincipalExtensions.ToCurrentUser()` into `CurrentUser`.
+3. **Database Schema & Migrations (`Models/`, `Data/AppDbContext.cs`, `Data/Configurations/`, `Data/Migrations/`):**
+   - Defines all 7 entities (`User`, `EmailOtp`, `RoomType`, `Room`, `Reservation`, `Payment`, `DiningReservation`) and 6 string-converted enums with SQL `CHECK` constraints (`CK_*`) and unique indexes (`UX_*`).
+   - Applies `DeleteBehavior.Restrict` on `Reservations`, `Payments`, and `DiningReservations` to protect audit trails, and `DeleteBehavior.Cascade` on `EmailOtps`.
+   - Tracks schema evolution cleanly across `InitialCreate` -> `AddDiningReservations` -> `AddEmailVerificationAndOtps`.
+4. **Cryptographic OTP & SMTP Pipeline (`OtpService.cs` & `Services/Email/SmtpEmailSender.cs`):**
+   - `OtpService.IssueAndSendAsync` invalidates prior unconsumed OTPs for the same user & purpose, generates a 6-digit code via `RandomNumberGenerator.GetInt32(100000, 1000000)`, hashes `"{userId}:{purpose}:{code}:{salt}"` with SHA-256 and a 16-byte random hex salt, sets 10-minute expiry (`MaxAttempts = 5`), and calls `IEmailSender.SendAsync`.
+   - `SmtpEmailSender.SendAsync` sends multipart `text/plain` + styled HTML via `SmtpClient` when `Email:SmtpHost` is set; otherwise non-Production logs the simulated email and Development returns `devOtpCode`.
+   - `OtpService.VerifyAsync` compares hashes in constant time via `CryptographicOperations.FixedTimeEquals` and locks/consumes the OTP after 5 failed attempts.
+5. **Security, Email & CI Verification (`tests/HotelManagement.Tests/`, `.github/workflows/ci.yml`):**
+   - `TestDb`, `FakeClock`, and `TestData` enable deterministic in-memory unit testing across all services; `AuthorizationAttributesTests`, `JwtTokenServiceTests`, and `SmtpEmailSenderTests` verify security policies, token claims, and email MIME construction on every PR in GitHub Actions.
+
+#### 3. Key Technical Points to Highlight
+- **Zero-duplication single-source frontend:** No `wwwroot/` folder is tracked in Git, yet both local dev and MonsterASP.NET production serve the exact same `src/frontend/` assets.
+- **Defense-in-depth OTP & Auth:** Salted SHA-256 OTP hashes + constant-time comparison + `Jwt:Key` fail-fast check + reflection-based `AuthorizationAttributesTests` guaranteeing no controller action is accidentally left unannotated.
+- **Clean merge isolation:** Splitting DI into `AccountServiceRegistration` and `BookingServiceRegistration` and separating `Data/Configurations/` per entity kept 6 developers shipping in parallel without conflicts.
+
+#### 4. Likely Panel Questions
+1. *Why use `IClock` instead of `DateTime.UtcNow`?* Enables deterministic testing via `FakeClock` in `TestHelpers` for OTP expiry, check-in date boundaries, and dashboard historical date queries.
+2. *How do you protect secrets in Git while deploying to MonsterASP.NET?* `appsettings.json` holds empty placeholders, local dev uses `dotnet user-secrets` (`UserSecretsId`), and `appsettings.Production.json` / `*.publishsettings` / `*.pubxml*` are gitignored.
+3. *How does `AuthorizationAttributesTests` prevent accidental open endpoints?* Reflection scans every public controller action in `HotelManagement.Api` and asserts an explicit `[Authorize(Policy = ...)]` or `[AllowAnonymous]`.
+
+---
+
+### P2 — Backend Engineer (Auth, User Management, Room Inventory, Payments, Dashboard & Seeding)
+
+#### 1. What Your Part Does
+Implements all account lifecycle, staff/guest governance, room and category administration, payment ledger recording, operational KPI reporting, and idempotent database seeding across 6 REST controllers (`Auth`, `Users`, `RoomTypes`, `Rooms`, `Payments`, `Dashboard`) and 6 xUnit test suites.
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Registration, Login, OTP & Password Flows (`AuthController.cs` -> `AuthService.cs` -> `AccountHelpers.cs`):**
+   - `POST /api/auth/register`: Validates `FullName`, strict full-domain `Email`, optional `Phone`, and 8–64 char alphanumeric `Password` via `AccountHelpers`; enforces case-insensitive email uniqueness (`409`); creates `User` (`Role = Guest`, `IsActive = true`, `IsEmailVerified = false`) hashed with `IPasswordHasher<User>`; calls `IOtpService.IssueAndSendAsync`; returns `201` with `RequiresVerification = true` and empty `Token`.
+   - `POST /api/auth/login`: Checks user existence and password hash first (`401` on mismatch to block enumeration), then enforces `IsActive` (`403`) and `IsEmailVerified` (`403`) before issuing a JWT.
+   - `POST /api/auth/verify-email` & `resend-verification-otp`: Verifies the 6-digit OTP (`consume: true`), flips `IsEmailVerified = true`, and returns a JWT.
+   - `POST /api/auth/forgot-password` -> `verify-reset-otp` (`consume: false`) -> `reset-password` (`consume: true`) + authenticated `change-password` (`GuestUp`): Handles self-service password recovery and updates while keeping `ForgotPasswordAsync` anti-enumeration safe.
+2. **Admin User Governance & Safe Deletion (`UsersController.cs` -> `UserService.cs`):**
+   - `GET /api/users` (`AdminOnly`) filters by `role` and `isActive`; `GET /api/users/guests` (`StaffOnly`) supplies active guests for staff-assisted bookings.
+   - `CreateStaffAsync` creates `Receptionist`/`Admin` accounts (`409` on duplicate email). `UpdateAsync` blocks self-deactivation, blocks removing one's own `Admin` role, and forbids `Guest` <-> staff role conversion.
+   - `DeleteAsync` enforces: no self-deletion (`400`), cannot delete last active `Admin` (`409`), and cannot delete users linked to `Reservations`, `DiningReservations`, or `Payments` (`409`, recommending deactivation instead), while removing `EmailOtps` for eligible deletions.
+3. **Room Types, Rooms & Payments (`RoomTypesController`, `RoomsController`, `PaymentsController`):**
+   - `RoomTypeService` validates unique names, prices `(0, 100000]` (max 2 decimals), `MaxGuests` `[1, 10]`, hides inactive types from non-admins, and soft-deactivates via `DELETE /api/room-types/{id}`.
+   - `RoomService` validates unique `RoomNumber` and `Floor` `0–50`, blocks setting `Maintenance` if an active (`Confirmed`/`CheckedIn`) reservation ends after today (`409`), and blocks deletion if any reservation history exists (`409`).
+   - `PaymentService.AddAsync` (`StaffOnly`) rejects `Cancelled` reservations, validates `Method` (`Cash`/`Card`), enforces `Amount > 0` with <= 2 decimals, and blocks overpayment (`Amount <= TotalPrice - TotalPaid`).
+4. **Operations Dashboard & Seeding (`DashboardController.cs` -> `DashboardService.cs` & `DbInitializer.cs`):**
+   - `GetSummaryAsync(date, range, from, to)` resolves `day`/`last7days`/`month` presets and custom `from`/`to` overrides, calculates room inventory breakdown by active `RoomType`, arrivals/departures/in-house/upcoming counts, date/period/monthly revenue, and dining counts—including historical `CheckedOut` stays when `selectedDate < today`.
+   - `DbInitializer.SeedDataAsync` idempotently seeds 9 verified users (password `Hotel#12345`), 5 room types, 10 rooms, 11 reservations, 7 payments, and 4 dining reservations.
+
+#### 3. Key Technical Points to Highlight
+- **Anti-enumeration & audit safety:** Login never reveals whether an unknown email exists, `ForgotPassword`/`ResendVerificationOtp` return generic messages, and `UserService.DeleteAsync` + `RoomTypeService.DeactivateAsync` preserve financial & reservation integrity.
+- **Time-aware Dashboard KPIs:** Supports both live operational day views and historical date/range auditing in a single consolidated DTO (`DashboardSummaryDto`).
+
+#### 4. Likely Panel Questions
+1. *Why not hard-delete room types or users with reservations?* Hard-deleting would break historical `Reservations` and `Payments` audit trails (`DeleteBehavior.Restrict`); soft deactivation (`IsActive = false`) preserves historical reporting while blocking new bookings/logins.
+2. *How does the Dashboard handle viewing a past date?* In `DashboardService.GetSummaryAsync`, when `selectedDate < today`, `isPastDate` includes `CheckedOut` reservations so historical occupancy, arrivals, departures, and in-house counts remain accurate.
+
+---
 
 ### P3 — Backend Engineer (Availability, Room & Dining Reservations & API Contract)
-- **Key Talking Points:**
-  - Pure, testable `BookingRules`: `CheckInDate >= Today`, `CheckOutDate > CheckInDate`, max `30` nights, and strict overlap formula `existingCheckIn < newCheckOut && existingCheckOut > newCheckIn` enabling same-day checkout/check-in turnover.
-  - Concurrency-safe room assignment in `ReservationService.CreateAsync`: `SemaphoreSlim BookingLock` serializes checking `Available` rooms, filters out `Confirmed`/`CheckedIn` overlaps, selects the lowest `RoomNumber`, snapshots `NightlyRate` and `TotalPrice` at booking time, generates unique `HTL-XXXXXX` codes, and supports staff booking on behalf of guests (`GuestUserId`).
-  - Integrated Dining Reservations (`DiningReservationService`): 3 venues (`terrace`, `rooftop`, `cafe`), `GuestUp` authenticated creation (`DIN-XXXXXX`), party size `1`–`12`, notes up to `200` chars, and `Confirmed` -> `Seated` -> `Completed` / `Cancelled` transitions.
-- **Code Flow to Walk Through:**
-  - `AvailabilityController.Search` -> `AvailabilityService.SearchAsync` -> `ReservationsController.Create` -> `ReservationService.CreateAsync` (showing `BookingLock` + `BookingRules` + `ToDto`).
-- **Likely Panel Questions:**
-  1. *What happens if two guests book the last Deluxe Suite at the exact same time?* `BookingLock.WaitAsync()` (`SemaphoreSlim(1, 1)`) serializes room selection in a single API instance so the second request sees the new reservation and returns `409 Conflict` instead of double-booking. (For multi-instance scaling, this is listed under Future Enhancements to upgrade to DB-level locking.)
-  2. *Why store `NightlyRate` and `TotalPrice` on `Reservation` instead of reading `RoomType.PricePerNight`?* Price snapshots prevent future room-rate changes by an Admin from retroactively altering confirmed guest bills or remaining payment balances.
+
+#### 1. What Your Part Does
+Owns the core hospitality booking engines, domain pricing/overlap rules, REST API contract (`docs/api-contract.md`), and the largest share of business-logic unit tests (7 test suites covering availability, booking rules, room reservation lifecycle, and dining table bookings).
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Domain Rules & Public Availability (`BookingRules.cs` & `AvailabilityController.cs` -> `AvailabilityService.cs`):**
+   - `GET /api/availability?checkIn=&checkOut=&guests=` validates `guests >= 1` and invokes `BookingRules.ValidateStayDates` (`CheckInDate >= Today`, `CheckOutDate > CheckInDate`, `MaxStayNights = 30`).
+   - Queries active `RoomTypes` where `MaxGuests >= guests`, collects their `Available` rooms, filters out rooms blocked by overlapping `Confirmed` or `CheckedIn` reservations via `BookingRules.Overlaps` (`existingCheckIn < newCheckOut && existingCheckOut > newCheckIn`), and computes `AvailableRooms` + `TotalPrice` (`nights * PricePerNight`).
+2. **Concurrency-Safe Room Reservation Lifecycle (`ReservationsController.cs` -> `ReservationService.cs`):**
+   - `POST /api/reservations` (`GuestUp`) validates dates and guest authorization (`GuestUserId` override allowed only for `StaffOnly`, returning `403` if a Guest targets another user).
+   - Acquires `BookingLock.WaitAsync()` (`SemaphoreSlim(1, 1)`), loads active `RoomType` (`400` if inactive or `NumberOfGuests > MaxGuests`), finds `Available` rooms not overlapping `Confirmed`/`CheckedIn` bookings, selects the lowest `RoomNumber` (`409 Conflict` if sold out), generates a unique `HTL-XXXXXX` code, snapshots `NightlyRate` and `TotalPrice`, saves `Status = Confirmed` with optional `Notes` (up to 300 chars), and releases `BookingLock` in `finally`.
+   - Enforces lifecycle transitions: `CancelAsync` (`Confirmed` only; Guests limited to own bookings when `Today <= CheckInDate`; Staff unrestricted; preserves recorded payments), `CheckInAsync` (`StaffOnly`, `Confirmed` -> `CheckedIn` when `Today >= CheckInDate && Today < CheckOutDate`), and `CheckOutAsync` (`StaffOnly`, `CheckedIn` -> `CheckedOut`, allowing early check-out and unpaid balance).
+3. **Dining Reservations (`DiningReservationsController.cs` -> `DiningReservationService.cs`):**
+   - `POST /api/dining-reservations` (`GuestUp`) validates venue (`terrace`, `rooftop`, `cafe`), `ReservationDate >= Today`, `ReservationTime`, `PartySize` (`1`–`12`), `GuestName` (`2`–`100` chars), and optional `Notes` (max `200` chars), generating a unique `DIN-XXXXXX` code.
+   - `GetMyAsync` (`GuestUp`), `ListAllAsync` (`StaffOnly` with `status`/`venueId`/`search`), `CancelAsync` (`GuestUp` owner or staff), `SeatAsync` (`StaffOnly`: `Confirmed` -> `Seated`), and `CompleteAsync` (`StaffOnly`: `Confirmed`/`Seated` -> `Completed`).
+
+#### 3. Key Technical Points to Highlight
+- **Same-day turnover & double-booking protection:** Strict inequality in `BookingRules.Overlaps` allows check-in on another guest's check-out day while `BookingLock` prevents concurrent race conditions on the last available room.
+- **Immutable pricing snapshot:** Copying `NightlyRate` and `TotalPrice` onto `Reservation` insulates existing bookings from future Admin rate edits.
+- **Pure unit-testable domain rules:** Separating `BookingRules` from EF Core lets edge cases (30-night limit, leap/month boundaries, turnover) run instantaneously in `BookingRulesTests`.
+
+#### 4. Likely Panel Questions
+1. *What happens if two guests book the last Deluxe Suite at the exact same time?* `BookingLock.WaitAsync()` (`SemaphoreSlim(1, 1)`) serializes room selection in a single API instance so the second request sees the new reservation and returns `409 Conflict` instead of double-booking. (For multi-instance scaling, this is listed under Future Enhancements to upgrade to DB-level locking.)
+2. *Why store `NightlyRate` and `TotalPrice` on `Reservation` instead of reading `RoomType.PricePerNight`?* Price snapshots prevent future room-rate changes by an Admin from retroactively altering confirmed guest bills or remaining payment balances.
+
+---
 
 ### P4 — Frontend Core Engineer (Shared JS Platform, EN/AR i18n & Guest Account/Booking)
-- **Key Talking Points:**
-  - Zero-build ES Module architecture documented in `shared-js-api.md`: all pages route HTTP calls through `api.js` (automatic Bearer JWT header, `ErrorResponse` parsing, `401` redirect with `returnUrl`), environment detection in `config.js` (Live Server `5500` vs. same-origin ASP.NET Core host), and role guards in `auth.js`.
-  - Dynamic bilingual EN/AR + RTL/LTR engine (`i18n.js` + `layout.js`): `500+` synchronized translation keys, live language toggle swapping `bootstrap.min.css` <-> `bootstrap.rtl.min.css`, `<html lang/dir>`, typography, localized currency/dates/statuses, and `onLangChange` re-rendering, plus the shared **Change Password** modal in `layout.js`.
-  - Complete guest self-service flows: `register.js` (client regex matching `AccountHelpers` + OTP verification step), `login.js` (detecting unverified `403` and opening inline OTP verification/resend), `forgot-password.js` (3-step OTP reset), `booking.js` (stay summary + 300-char notes + `HTL-...` confirmation), and `my-reservations.js` (room + dining tables, balances, notes, and cancellations).
-- **Code Flow to Walk Through:**
-  - `api.js` (`request()`) -> `i18n.js` (`applyDocumentLang()`, `toggleLang()`) -> `layout.js` (`render()`, Change Password modal) -> `register.js` / `login.js` (OTP handling).
-- **Likely Panel Questions:**
-  1. *How does the frontend prevent XSS when rendering guest names or notes?* Every dynamic string rendered into `innerHTML` is escaped through `ui.escapeHtml()` (or assigned via `textContent`), and zero inline `onclick` handlers are used.
-  2. *What happens if a user refreshes `register.html` mid-verification?* `register.js` syncs `?verifyEmail=...` in the URL via `history.replaceState` so the verification panel stays ready and supports resending the OTP.
+
+#### 1. What Your Part Does
+Provides the shared Vanilla ES Module client runtime used by every page in `src/frontend/`, the zero-reload bilingual English/Arabic (`RTL`/`LTR`) localization engine, and all authenticated guest account & transactional booking pages (`register`, `login`, `forgot-password`, `booking`, `my-reservations`).
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Shared API, Auth & Layout Runtime (`js/shared/config.js`, `api.js`, `auth.js`, `i18n.js`, `layout.js`, `ui.js`):**
+   - `config.js` resolves `API_BASE_URL` automatically (`http://localhost:5255/api` on Live Server port `5500`, or `${window.location.origin}/api` when hosted by ASP.NET Core locally/in production).
+   - `api.js` (`request()`) attaches `Authorization: Bearer <token>`, parses unified `ErrorResponse` payloads into `ApiError`, and clears stale sessions + redirects to `login.html?returnUrl=...` on `401`.
+   - `auth.js` manages `localStorage` (`hm_token`, `hm_user`) and enforces `requireLogin()` / `requireRole(...roles)` (rendering an accessible `403` panel if unauthorized).
+   - `i18n.js` holds `500+` synchronized `DICT.en` / `DICT.ar` keys; `toggleLang()` + `applyDocumentLang()` swaps `bootstrap.min.css` <-> `bootstrap.rtl.min.css`, sets `<html lang/dir>`, localizes room types/venues/dates/currency, and notifies `onLangChange` subscribers.
+   - `layout.js` (`render()`) builds role-aware navigation, language toggle, footer, and the shared **Change Password** modal (`POST /api/auth/change-password`); `ui.js` handles `escapeHtml()`, `showFieldErrors()`, `confirm()`, and `toast()`.
+2. **Guest Registration, OTP Verification & Password Recovery (`register.js`, `login.js`, `forgot-password.js`):**
+   - `register.js` validates inputs with regexes matching `AccountHelpers`, submits `POST /api/auth/register`, clears any session, switches to the 6-digit OTP verification form (syncing `?verifyEmail=` in URL and displaying `devOtpCode` in dev fallback mode), and submits `POST /api/auth/verify-email` to save the JWT and redirect.
+   - `login.js` submits `POST /api/auth/login`; if the API returns `403` for an unverified email, it automatically opens an inline verification & resend OTP panel (`POST /api/auth/resend-verification-otp`).
+   - `forgot-password.js` orchestrates the 3-step recovery UI (`auth/forgot-password` -> `auth/verify-reset-otp` -> `auth/reset-password`) with client confirmation matching before redirecting to `login.html`.
+3. **Room Booking & My Reservations (`booking.js` & `my-reservations.js`):**
+   - `booking.js` enforces `auth.requireLogin()`, loads `room-types/{id}`, wires the date picker and live night/price summary + optional 300-char notes, submits `POST /api/reservations`, and renders the `HTL-...` confirmation card.
+   - `my-reservations.js` fetches `reservations/my` and `dining-reservations/my` in parallel, displays status badges, notes, and total/paid/balance columns, and triggers `PUT /api/reservations/{id}/cancel` or `PUT /api/dining-reservations/{id}/cancel` after confirmation.
+
+#### 3. Key Technical Points to Highlight
+- **Zero-build modular architecture:** Native ES Modules (`type="module"`) keep the frontend lightweight and maintainable without bundlers, governed by `docs/frontend/shared-js-api.md`.
+- **Zero-reload EN/AR + RTL/LTR engine:** Instant stylesheet, direction, typography, and live component re-rendering across every guest and admin screen.
+- **XSS-safe DOM rendering:** All API-supplied text passes through `ui.escapeHtml()` or `textContent` with zero inline event handlers.
+
+#### 4. Likely Panel Questions
+1. *How does the frontend prevent XSS when rendering guest names or notes?* Every dynamic string rendered into `innerHTML` is escaped through `ui.escapeHtml()` (or assigned via `textContent`), and zero inline `onclick` handlers are used.
+2. *What happens if a user refreshes `register.html` mid-verification?* `register.js` syncs `?verifyEmail=...` in the URL via `history.replaceState` so the verification panel stays ready and supports resending the OTP.
+
+---
 
 ### P5 — UI/UX & Public Hospitality Frontend Engineer (Design System, Discovery Pages & Date Picker)
-- **Key Talking Points:**
-  - Cohesive 5-star Nile Corniche hospitality theme (`theme.css`, `tokens.md`, `styleguide.html`): navy (`#0F233C`) / warm gold / ivory palette, custom typography (`Playfair Display` + `Plus Jakarta Sans` for EN; `Cairo` + `Tajawal` for AR), and responsive Bootstrap 5.3 LTR/RTL layouts.
-  - Public guest discovery (`index.html/.js`, `rooms.html/.js`, `room-details.html/.js`): hero availability search, room-type showcase with fallback handling, amenities & hotel policy cards, and *Dining & Gastronomy* venue cards with interactive menu modals and authenticated table booking (`POST /api/dining-reservations`).
-  - Custom luxury Date-Range Picker (`date-picker.js`): dual-month desktop calendar, RTL arrow flipping, past-date blocking, live night-count badge, and max-30-night validation shared across guest discovery, booking, and admin booking creation.
-  - WCAG-oriented accessibility (`accessibility-check.md`): visible `<label>` bindings, `aria-describedby` field error wiring, `:focus-visible` gold rings, skip-to-content links, and text+badge statuses.
-- **Code Flow to Walk Through:**
-  - `theme.css` tokens -> `date-picker.js` (`createDateRangePicker`) -> `index.js` (room showcase, availability redirect, dining menu & table reserve modal) -> `rooms.js` (`GET /api/availability`).
-- **Likely Panel Questions:**
-  1. *Why build a custom `date-picker.js` instead of using `<input type="date">`?* Native date inputs cannot show dual-month check-in/check-out ranges, live night counts, or consistent RTL luxury styling across browsers and languages.
-  2. *How do anonymous users book a dining table from the home page?* Clicking *Reserve Table* checks `auth.isLoggedIn()`; if unauthenticated, `index.js` prompts a confirmation dialog and redirects to `login.html?returnUrl=...#dining`, returning the user directly to the dining section after login.
+
+#### 1. What Your Part Does
+Designs and implements the luxury Nile Corniche visual system (`theme.css`, `tokens.md`, `styleguide.html`), local Bootstrap & media assets, the shared custom date-range picker (`date-picker.js`), public guest discovery and dining booking pages (`index`, `rooms`, `room-details`), WCAG accessibility compliance, and the system Use Case diagram.
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Design Tokens & Visual System (`docs/design/tokens.md`, `css/theme.css`, `styleguide.html`):**
+   - Defines the navy (`#0F233C`), warm gold (`#C8963E`), and ivory palette, card elevations, status badge styles, KPI panels, and dual-script typography rules (`Playfair Display` / `Plus Jakarta Sans` vs. `Cairo` / `Tajawal`) on top of local Bootstrap `5.3.3` LTR/RTL stylesheets.
+2. **Custom Date Range Picker (`js/shared/date-picker.js`):**
+   - `createDateRangePicker()` renders a responsive dual-month desktop calendar popup, blocks past dates, flips prev/next arrows automatically in RTL mode, computes `diffNights()`, displays a live night-count badge, and enforces the 30-night maximum stay rule (`BR-03`).
+3. **Public Guest Discovery & Dining Table Booking (`index.html/.js`, `rooms.html/.js`, `room-details.html/.js`):**
+   - `index.js`: Loads active room categories via `GET /api/room-types`, wires the hero search bar (`onSearchSubmit`) to redirect to `rooms.html?checkIn=...&checkOut=...&guests=...`, renders Hotel Info & Amenities cards, and renders 3 Dining venues (`terrace`, `rooftop`, `cafe`) with curated menu modals (`data-dining-action="menu"`) and table reservation modals (`POST /api/dining-reservations`, prompting `login.html?returnUrl=...#dining` for unauthenticated guests).
+   - `rooms.js`: Reads URL query params (`checkIn`, `checkOut`, `guests`); if dates are present, calls `GET /api/availability` (`searchAvailability`) to show live room counts and total stay pricing, otherwise calls `GET /api/room-types` (`loadAllRoomTypes`), attaching clean image-error fallbacks.
+   - `room-details.js`: Loads `GET /api/room-types/{id}` (plus `GET /api/availability` when dates are supplied) and passes selected dates/guests smoothly to `booking.html`.
+
+#### 3. Key Technical Points to Highlight
+- **Purpose-built luxury Date-Range Picker:** Shared across 5 pages (`index`, `rooms`, `room-details`, `booking`, and `admin/reservations`) with RTL support, live night calculation, and 30-night validation that native `<input type="date">` lacks.
+- **Accessibility & Asset Self-Containment:** Local Bootstrap vendor files (`assets/vendor/bootstrap/`), WCAG-compliant contrast & `:focus-visible` outlines (`docs/testing/accessibility-check.md`), and graceful image fallbacks.
+- **Seamless Dining-to-Login Return Flow:** Anonymous visitors browsing menus are guided through login and returned directly to `#dining`.
+
+#### 4. Likely Panel Questions
+1. *Why build a custom `date-picker.js` instead of using `<input type="date">`?* Native date inputs cannot show dual-month check-in/check-out ranges, live night counts, or consistent RTL luxury styling across browsers and languages.
+2. *How do anonymous users book a dining table from the home page?* Clicking *Reserve Table* checks `auth.isLoggedIn()`; if unauthenticated, `index.js` prompts a confirmation dialog and redirects to `login.html?returnUrl=...#dining`, returning the user directly to the dining section after login.
+
+---
 
 ### P6 — Staff/Admin Operations Portal, Technical Docs & QA/Demo Lead
-- **Key Talking Points:**
-  - Actionable Operations Dashboard (`admin/dashboard.html/.js`): `Today` / `Last 7 Days` / `This Month` presets + custom date selector, 4-card KPI grid (Front Desk, Available Rooms by Type, Occupancy % with segmented room breakdown bar, Revenue & Dining), selected-date Arrivals & Departures with one-click Check-In/Check-Out, Dining table quick Seat/Complete, **Past & Recent** vs. **In Selected Range** reservation tabs, and role-aware shortcuts (`Admin`-only links hidden from `Receptionist`).
-  - Full Front-Desk & Admin Workflows: `admin/reservations.html/.js` (Room & Dining tabs, multi-filter search, staff-assisted booking modal using `GET /api/users/guests`, payment ledger modal recording `Cash`/`Card` up to remaining balance), `rooms.html/.js` (Receptionist read-only vs. Admin CRUD/Maintenance), `room-types.html/.js` (Admin CRUD & deactivate), and `users.html/.js` (Admin create staff, edit/deactivate, and safe delete with `409` conflict messaging).
-  - Comprehensive technical & presentation documentation (`README.md`, `PROJECT_DOCUMENTATION.md`, `PRESENTATION_OUTLINE.md`) and live production demo orchestration (`https://nile-view-hotel.runasp.net`).
-- **Code Flow to Walk Through:**
-  - `admin/dashboard.js` (`loadDashboard()`, `renderConsolidatedCards()`, `onActivityAction()`) -> `admin/reservations.js` (payment modal & staff booking) -> `admin/users.js` (safe delete confirmation & `409` warning handling).
-- **Likely Panel Questions:**
-  1. *How does the admin UI enforce `Receptionist` vs. `Admin` differences?* `auth.requireRole('Receptionist', 'Admin')` guards dashboard/reservations/rooms, while `admin/rooms.js` and `dashboard.js` hide write/admin-only controls from Receptionists, and `room-types.html` / `users.html` enforce `auth.requireRole('Admin')`—backed server-side by `[Authorize(Policy = Policies.AdminOnly)]`.
-  2. *What happens in the UI if an Admin tries to delete a user who has past reservations or recorded payments?* `admin/users.js` calls `DELETE /api/users/{id}`, catches the `409 Conflict` response from `UserService.DeleteAsync`, and displays a `warning` alert recommending account deactivation instead.
+
+#### 1. What Your Part Does
+Builds the entire Staff & Admin operational portal (`src/frontend/admin/*` and `js/pages/admin/*`) enabling real-time hotel operations, leads the comprehensive project & presentation documentation (`README.md`, `PROJECT_DOCUMENTATION.md`, `PRESENTATION_OUTLINE.md`), and owns Postman/QA verification and the live production walkthrough on `https://nile-view-hotel.runasp.net`.
+
+#### 2. Step-by-Step Code Flow Through Your Files
+1. **Operations Dashboard (`admin/dashboard.html` & `js/pages/admin/dashboard.js`):**
+   - `init()` enforces `auth.requireRole('Receptionist', 'Admin')` and injects `room-types.html` / `users.html` shortcuts only when `auth.hasRole('Admin')`.
+   - `loadDashboard()` fetches `GET /api/dashboard/summary` (with `date` & `range`: `day`, `last7days`, `month`), `GET /api/reservations`, and `GET /api/dining-reservations` in parallel via `Promise.all`.
+   - `renderConsolidatedCards()` renders the 4 KPI panels (Front Desk, Available Rooms by Type, Occupancy % + segmented `Available`/`Occupied`/`Maintenance` bar, Revenue & Dining); `renderSelectedDateActivity()` and `renderSelectedDateDining()` provide one-click Check-In, Check-Out, Seat, and Complete actions; `renderRecentReservations()` toggles between **Past & Recent** and **In Selected Range** views.
+2. **Front-Desk Reservations & Payment Ledger (`admin/reservations.html` & `js/pages/admin/reservations.js`):**
+   - Manages tabbed **Room** and **Dining** queues with multi-field filters, status actions (`check-in`, `check-out`, `cancel`, `seat`, `complete`), a **New Reservation** modal loading active guests from `GET /api/users/guests` + `GET /api/room-types`, and a **Reservation Details & Payments** modal (`GET`/`POST /api/reservations/{id}/payments` for `Cash`/`Card`).
+3. **Room Inventory, Room Types & Safe User Management (`admin/rooms.js`, `room-types.js`, `users.js`):**
+   - `admin/rooms.js` hides Admin write actions from `Receptionist` while letting `Admin` create/edit rooms, toggle `Maintenance`, or delete unbooked rooms.
+   - `admin/room-types.js` (`Admin` only) lists active + inactive categories (`includeInactive=true`) and supports create/edit/soft-deactivate.
+   - `admin/users.js` (`Admin` only) filters users, creates `Receptionist`/`Admin` staff, disables converting `Guest` <-> staff roles in the edit modal, and handles safe `DELETE /api/users/{id}` with clear `409 Conflict` warning alerts when reservations or payment audit history exist.
+4. **Documentation & Live Demo (`README.md`, `docs/PROJECT_DOCUMENTATION.md`, `docs/PRESENTATION_OUTLINE.md`):**
+   - Synthesizes architecture, database schema, all 41 API endpoints, setup/secrets, MonsterASP.NET deployment, test metrics (`264/264`), and presenter demo scripts.
+
+#### 3. Key Technical Points to Highlight
+- **Role-aware progressive disclosure:** Receptionists get full front-desk speed without clutter or access to Admin-only user/room-type controls, backed by server-side RBAC.
+- **Actionable KPI-to-workflow UX:** Every dashboard metric, arrival/departure row, and dining booking connects straight to live API mutations or pre-filtered operational queues.
+- **End-to-end production readiness:** Live demo verified on `https://nile-view-hotel.runasp.net` with bilingual EN/AR switching across every admin screen.
+
+#### 4. Likely Panel Questions
+1. *How does the admin UI enforce `Receptionist` vs. `Admin` differences?* `auth.requireRole('Receptionist', 'Admin')` guards dashboard/reservations/rooms, while `admin/rooms.js` and `dashboard.js` hide write/admin-only controls from Receptionists, and `room-types.html` / `users.html` enforce `auth.requireRole('Admin')`—backed server-side by `[Authorize(Policy = Policies.AdminOnly)]`.
+2. *What happens in the UI if an Admin tries to delete a user who has past reservations or recorded payments?* `admin/users.js` calls `DELETE /api/users/{id}`, catches the `409 Conflict` response from `UserService.DeleteAsync`, and displays a `warning` alert recommending account deactivation instead.
 
 ---
 
