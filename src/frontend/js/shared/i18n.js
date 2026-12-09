@@ -494,7 +494,10 @@ export const DICT = {
     'admin.users.updated': 'User updated.',
     'admin.users.deactivated': '{name} deactivated.',
     'admin.users.deactivateTitle': 'Deactivate User',
-    'admin.users.deactivatePrompt': 'Deactivate {name}? They will no longer be able to sign in.'
+    'admin.users.deactivatePrompt': 'Deactivate {name}? They will no longer be able to sign in.',
+    'admin.users.deleteTitle': 'Delete User Account',
+    'admin.users.deletePrompt': 'Permanently delete {name} ({email})? This cannot be undone and is only allowed for accounts with no reservations or payment audit records.',
+    'admin.users.deleted': '{name} deleted.'
   },
 
   ar: {
@@ -989,7 +992,10 @@ export const DICT = {
     'admin.users.updated': 'تم تحديث بيانات المستخدم.',
     'admin.users.deactivated': 'تم تعطيل حساب {name}.',
     'admin.users.deactivateTitle': 'تعطيل المستخدم',
-    'admin.users.deactivatePrompt': 'هل تريد تعطيل حساب {name}؟ لن يتمكن من تسجيل الدخول بعد ذلك.'
+    'admin.users.deactivatePrompt': 'هل تريد تعطيل حساب {name}؟ لن يتمكن من تسجيل الدخول بعد ذلك.',
+    'admin.users.deleteTitle': 'حذف حساب المستخدم',
+    'admin.users.deletePrompt': 'هل تريد حذف حساب {name} ({email}) نهائياً؟ لا يمكن التراجع عن هذا الإجراء، ويُسمح به فقط للحسابات التي ليس لها حجوزات أو سجلات مدفوعات.',
+    'admin.users.deleted': 'تم حذف حساب {name}.'
   }
 };
 

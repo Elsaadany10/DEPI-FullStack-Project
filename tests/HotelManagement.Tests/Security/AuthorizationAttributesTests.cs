@@ -80,6 +80,7 @@ public class AuthorizationAttributesTests
     [InlineData(typeof(UsersController), nameof(UsersController.ListActiveGuests), Policies.StaffOnly)]
     [InlineData(typeof(UsersController), nameof(UsersController.Create), Policies.AdminOnly)]
     [InlineData(typeof(UsersController), nameof(UsersController.Update), Policies.AdminOnly)]
+    [InlineData(typeof(UsersController), nameof(UsersController.Delete), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Create), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Update), Policies.AdminOnly)]
     [InlineData(typeof(RoomTypesController), nameof(RoomTypesController.Deactivate), Policies.AdminOnly)]

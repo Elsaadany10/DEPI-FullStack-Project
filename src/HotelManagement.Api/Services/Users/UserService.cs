@@ -133,4 +133,68 @@ public class UserService : IUserService
 
         return AccountHelpers.ToUserDto(user);
     }
+
+    public async Task DeleteAsync(int id, CurrentUser currentUser)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id);
+        if (user is null)
+        {
+            throw new NotFoundException("User not found.");
+        }
+
+        if (user.Id == currentUser.Id)
+        {
+            throw new ValidationException("You cannot delete your own account.");
+        }
+
+        if (user.Role == UserRole.Admin && user.IsActive)
+        {
+            var hasOtherActiveAdmin = await _db.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Id != id && u.Role == UserRole.Admin && u.IsActive);
+
+            if (!hasOtherActiveAdmin)
+            {
+                throw new ConflictException("Cannot delete the last active admin account.");
+            }
+        }
+
+        var hasRoomReservations = await _db.Reservations
+            .AsNoTracking()
+            .AnyAsync(r => r.GuestUserId == id);
+
+        var hasDiningReservations = await _db.DiningReservations
+            .AsNoTracking()
+            .AnyAsync(d => d.GuestUserId == id);
+
+        var hasRecordedPayments = await _db.Payments
+            .AsNoTracking()
+            .AnyAsync(p => p.RecordedByUserId == id);
+
+        if (hasRoomReservations || hasDiningReservations || hasRecordedPayments)
+        {
+            var conflictMessage = (hasRoomReservations, hasDiningReservations, hasRecordedPayments) switch
+            {
+                (true, false, false) => "This user has existing room reservations and cannot be deleted. Deactivate the account instead.",
+                (false, true, false) => "This user has existing dining reservations and cannot be deleted. Deactivate the account instead.",
+                (true, true, false) => "This user has existing room and dining reservations and cannot be deleted. Deactivate the account instead.",
+                (false, false, true) => "This user has recorded payment audit entries and cannot be deleted. Deactivate the account instead.",
+                _ => "This user has existing reservations and payment audit records and cannot be deleted. Deactivate the account instead."
+            };
+
+            throw new ConflictException(conflictMessage);
+        }
+
+        var otps = await _db.EmailOtps
+            .Where(o => o.UserId == id)
+            .ToListAsync();
+
+        if (otps.Count > 0)
+        {
+            _db.EmailOtps.RemoveRange(otps);
+        }
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+    }
 }
