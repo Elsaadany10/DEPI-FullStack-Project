@@ -96,6 +96,7 @@ HotelManagement.slnx
 ├── .github/workflows/ci.yml          # Automated build & unit test CI pipeline
 ├── docs/                             # Technical docs, API contract, DB schema, design tokens, checklists
 │   ├── PROJECT_DOCUMENTATION.md      # Detailed architecture, schema, endpoints & rules reference
+│   ├── TEAM_DISTRIBUTION.md          # 6-member file ownership matrix & defense guide
 │   ├── api-contract.md
 │   ├── db/                           # database-design.md & schema.sql
 │   ├── design/                       # tokens.md, figma-link.md, credits.md
@@ -245,7 +246,24 @@ Verified test suite: **264 passing tests (0 failed, 0 skipped)** across Security
 
 ---
 
-## 5. Future Enhancements
+## 5. Team & Ownership Distribution
+
+Developed by a 6-member team (**P1**–**P6**) with strict separation across architecture/security/data, backend services, guest frontend, UI/UX, and admin/documentation deliverables:
+
+| Member | Role & Focus |
+| --- | --- |
+| **P1** | Team Leader, System Architect, Security & Data Foundation (`Program.cs`, `Common/`, `Security/`, `Models/`, `AppDbContext`, Configurations, Migrations, `OtpService`, `SmtpEmailSender`, `TestHelpers/`, Security/Email tests, CI) |
+| **P2** | Backend Engineer — Accounts, User Management, Room Inventory, Payments, Dashboard & `DbInitializer` |
+| **P3** | Backend Engineer — Availability, Room & Dining Reservations, `BookingRules` & API Contract |
+| **P4** | Frontend Core Engineer — Shared JS Platform, EN/AR `i18n.js`, Guest Account, OTP, Password & Booking Pages |
+| **P5** | UI/UX & Public Discovery Engineer — `theme.css`, Bootstrap Vendor Assets, Home/Rooms/Details, `date-picker.js` & Accessibility |
+| **P6** | Staff/Admin Operations Portal, Technical Documentation & QA/Demo Lead (`admin/*`, `README.md`, `PROJECT_DOCUMENTATION.md`, `PRESENTATION_OUTLINE.md`) |
+
+See [docs/TEAM_DISTRIBUTION.md](./docs/TEAM_DISTRIBUTION.md) for the complete 212-file ownership matrix and capstone defense talking points.
+
+---
+
+## 6. Future Enhancements
 
 Potential improvements planned beyond the current implementation:
 
