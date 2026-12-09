@@ -1,4 +1,5 @@
 using HotelManagement.Api.Common;
+using HotelManagement.Api.Common.Exceptions;
 using HotelManagement.Api.Data;
 using HotelManagement.Api.Dtos.Dashboard;
 using HotelManagement.Api.Models.Enums;
@@ -17,70 +18,237 @@ public class DashboardService : IDashboardService
         _clock = clock;
     }
 
-    public async Task<DashboardSummaryDto> GetSummaryAsync()
+    public async Task<DashboardSummaryDto> GetSummaryAsync(
+        DateOnly? date = null,
+        string? range = null,
+        DateOnly? from = null,
+        DateOnly? to = null)
     {
         var today = _clock.Today;
-        var tomorrow = today.AddDays(1);
-        var todayStart = today.ToDateTime(TimeOnly.MinValue);
-        var tomorrowStart = tomorrow.ToDateTime(TimeOnly.MinValue);
+        var selectedDate = date ?? today;
+        var (activeRange, rangeStart, rangeEnd) = ResolveRange(selectedDate, range, from, to);
 
-        var totalRooms = await _db.Rooms.AsNoTracking().CountAsync();
-        var roomsInMaintenance = await _db.Rooms
-            .AsNoTracking()
-            .CountAsync(r => r.Status == RoomStatus.Maintenance);
+        var selectedNextDay = selectedDate.AddDays(1);
+        var selectedDateStart = selectedDate.ToDateTime(TimeOnly.MinValue);
+        var selectedNextDayStart = selectedNextDay.ToDateTime(TimeOnly.MinValue);
 
-        var activeAvailableRoomIds = await _db.Rooms
+        var rangeStartTime = rangeStart.ToDateTime(TimeOnly.MinValue);
+        var rangeEndExclusiveTime = rangeEnd.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var monthStart = new DateOnly(selectedDate.Year, selectedDate.Month, 1);
+        var nextMonthStart = monthStart.AddMonths(1);
+        var monthStartTime = monthStart.ToDateTime(TimeOnly.MinValue);
+        var nextMonthStartTime = nextMonthStart.ToDateTime(TimeOnly.MinValue);
+
+        var activeRoomTypes = await _db.RoomTypes
             .AsNoTracking()
-            .Where(r => r.Status == RoomStatus.Available && r.RoomType.IsActive)
-            .Select(r => r.Id)
+            .Where(rt => rt.IsActive)
+            .OrderBy(rt => rt.PricePerNight)
+            .ThenBy(rt => rt.Id)
+            .Select(rt => new { rt.Id, rt.Name })
             .ToListAsync();
+
+        var rooms = await _db.Rooms
+            .AsNoTracking()
+            .Select(r => new
+            {
+                r.Id,
+                r.RoomTypeId,
+                r.Status,
+                IsRoomTypeActive = r.RoomType.IsActive
+            })
+            .ToListAsync();
+
+        var totalRooms = rooms.Count;
+        var roomsInMaintenance = rooms.Count(r => r.Status == RoomStatus.Maintenance);
+
+        var isPastDate = selectedDate < today;
 
         var occupiedRoomIds = await _db.Reservations
             .AsNoTracking()
-            .Where(res => (res.Status == ReservationStatus.Confirmed || res.Status == ReservationStatus.CheckedIn)
-                && res.CheckInDate < tomorrow
-                && res.CheckOutDate > today)
+            .Where(res => (isPastDate
+                    ? (res.Status == ReservationStatus.Confirmed || res.Status == ReservationStatus.CheckedIn || res.Status == ReservationStatus.CheckedOut)
+                    : (res.Status == ReservationStatus.Confirmed || res.Status == ReservationStatus.CheckedIn))
+                && res.CheckInDate < selectedNextDay
+                && res.CheckOutDate > selectedDate)
             .Select(res => res.RoomId)
             .Distinct()
             .ToListAsync();
 
         var occupiedSet = occupiedRoomIds.ToHashSet();
         var roomsOccupiedTonight = occupiedSet.Count;
-        var roomsAvailableTonight = activeAvailableRoomIds.Count(id => !occupiedSet.Contains(id));
+        var roomsAvailableTonight = rooms.Count(r =>
+            r.Status == RoomStatus.Available
+            && r.IsRoomTypeActive
+            && !occupiedSet.Contains(r.Id));
 
-        var arrivalsToday = await _db.Reservations
-            .AsNoTracking()
-            .CountAsync(res => res.Status == ReservationStatus.Confirmed && res.CheckInDate == today);
+        var availableRoomsByType = activeRoomTypes
+            .Select(rt =>
+            {
+                var typeRooms = rooms.Where(r => r.RoomTypeId == rt.Id).ToList();
+                var typeMaintenance = typeRooms.Count(r => r.Status == RoomStatus.Maintenance);
+                var typeOccupied = typeRooms.Count(r => occupiedSet.Contains(r.Id));
+                var typeAvailable = typeRooms.Count(r => r.Status == RoomStatus.Available && !occupiedSet.Contains(r.Id));
 
-        var departuresToday = await _db.Reservations
-            .AsNoTracking()
-            .CountAsync(res => res.Status == ReservationStatus.CheckedIn && res.CheckOutDate == today);
+                return new RoomTypeAvailabilityDto
+                {
+                    RoomTypeId = rt.Id,
+                    RoomTypeName = rt.Name,
+                    TotalRooms = typeRooms.Count,
+                    AvailableRooms = typeAvailable,
+                    OccupiedRooms = typeOccupied,
+                    MaintenanceRooms = typeMaintenance
+                };
+            })
+            .ToList();
 
-        var currentlyCheckedIn = await _db.Reservations
+        var arrivalsSelectedDate = await _db.Reservations
             .AsNoTracking()
-            .CountAsync(res => res.Status == ReservationStatus.CheckedIn);
+            .CountAsync(res => (isPastDate
+                    ? res.Status != ReservationStatus.Cancelled
+                    : res.Status == ReservationStatus.Confirmed)
+                && res.CheckInDate == selectedDate);
+
+        var departuresSelectedDate = await _db.Reservations
+            .AsNoTracking()
+            .CountAsync(res => (isPastDate
+                    ? (res.Status == ReservationStatus.CheckedIn || res.Status == ReservationStatus.CheckedOut)
+                    : res.Status == ReservationStatus.CheckedIn)
+                && res.CheckOutDate == selectedDate);
+
+        var currentlyCheckedIn = isPastDate
+            ? await _db.Reservations
+                .AsNoTracking()
+                .CountAsync(res => (res.Status == ReservationStatus.CheckedIn || res.Status == ReservationStatus.CheckedOut)
+                    && res.CheckInDate <= selectedDate
+                    && res.CheckOutDate > selectedDate)
+            : await _db.Reservations
+                .AsNoTracking()
+                .CountAsync(res => res.Status == ReservationStatus.CheckedIn);
 
         var upcomingConfirmed = await _db.Reservations
             .AsNoTracking()
-            .CountAsync(res => res.Status == ReservationStatus.Confirmed && res.CheckInDate > today);
+            .CountAsync(res => res.Status == ReservationStatus.Confirmed && res.CheckInDate > selectedDate);
 
-        var paymentsCollectedToday = await _db.Payments
+        var paymentsCollectedOnDate = await _db.Payments
             .AsNoTracking()
-            .Where(p => p.PaidAt >= todayStart && p.PaidAt < tomorrowStart)
+            .Where(p => p.PaidAt >= selectedDateStart && p.PaidAt < selectedNextDayStart)
             .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+        var periodRevenue = await _db.Payments
+            .AsNoTracking()
+            .Where(p => p.PaidAt >= rangeStartTime && p.PaidAt < rangeEndExclusiveTime)
+            .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+        var monthlyRevenue = await _db.Payments
+            .AsNoTracking()
+            .Where(p => p.PaidAt >= monthStartTime && p.PaidAt < nextMonthStartTime)
+            .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+        var diningSelectedDate = await _db.DiningReservations
+            .AsNoTracking()
+            .CountAsync(d => d.Status != DiningReservationStatus.Cancelled
+                && d.ReservationDate == selectedDate);
+
+        var diningInRange = await _db.DiningReservations
+            .AsNoTracking()
+            .CountAsync(d => d.Status != DiningReservationStatus.Cancelled
+                && d.ReservationDate >= rangeStart
+                && d.ReservationDate <= rangeEnd);
 
         return new DashboardSummaryDto
         {
             Today = today,
+            SelectedDate = selectedDate,
+            RangeStart = rangeStart,
+            RangeEnd = rangeEnd,
+            ActiveRange = activeRange,
             TotalRooms = totalRooms,
             RoomsInMaintenance = roomsInMaintenance,
             RoomsAvailableTonight = roomsAvailableTonight,
             RoomsOccupiedTonight = roomsOccupiedTonight,
-            ArrivalsToday = arrivalsToday,
-            DeparturesToday = departuresToday,
+            ArrivalsToday = arrivalsSelectedDate,
+            DeparturesToday = departuresSelectedDate,
             CurrentlyCheckedIn = currentlyCheckedIn,
             UpcomingConfirmed = upcomingConfirmed,
-            PaymentsCollectedToday = paymentsCollectedToday
+            PaymentsCollectedToday = paymentsCollectedOnDate,
+            PeriodRevenue = periodRevenue,
+            MonthlyRevenue = monthlyRevenue,
+            DiningReservationsSelectedDate = diningSelectedDate,
+            DiningReservationsInRange = diningInRange,
+            AvailableRoomsByType = availableRoomsByType
         };
+    }
+
+    private static (string ActiveRange, DateOnly RangeStart, DateOnly RangeEnd) ResolveRange(
+        DateOnly selectedDate,
+        string? range,
+        DateOnly? from,
+        DateOnly? to)
+    {
+        var normalized = string.IsNullOrWhiteSpace(range)
+            ? "day"
+            : range.Trim().ToLowerInvariant();
+
+        string activeRange;
+        DateOnly rangeStart;
+        DateOnly rangeEnd;
+
+        switch (normalized)
+        {
+            case "day":
+            case "today":
+                activeRange = "day";
+                rangeStart = selectedDate;
+                rangeEnd = selectedDate;
+                break;
+
+            case "last7days":
+            case "7days":
+                activeRange = "last7days";
+                rangeStart = selectedDate.AddDays(-6);
+                rangeEnd = selectedDate;
+                break;
+
+            case "month":
+            case "thismonth":
+                activeRange = "month";
+                rangeStart = new DateOnly(selectedDate.Year, selectedDate.Month, 1);
+                rangeEnd = new DateOnly(
+                    selectedDate.Year,
+                    selectedDate.Month,
+                    DateTime.DaysInMonth(selectedDate.Year, selectedDate.Month));
+                break;
+
+            default:
+                throw new ValidationException(
+                    "Validation failed.",
+                    new Dictionary<string, string[]>
+                    {
+                        ["range"] = ["Range must be 'day', 'last7days', or 'month'."]
+                    });
+        }
+
+        if (from.HasValue)
+        {
+            rangeStart = from.Value;
+        }
+
+        if (to.HasValue)
+        {
+            rangeEnd = to.Value;
+        }
+
+        if (rangeEnd < rangeStart)
+        {
+            throw new ValidationException(
+                "Validation failed.",
+                new Dictionary<string, string[]>
+                {
+                    ["to"] = ["End date cannot be earlier than start date."]
+                });
+        }
+
+        return (activeRange, rangeStart, rangeEnd);
     }
 }

@@ -147,17 +147,7 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy(Policies.GuestUp, policy =>
-        policy.RequireRole(Roles.Guest, Roles.Receptionist, Roles.Admin));
-
-    options.AddPolicy(Policies.StaffOnly, policy =>
-        policy.RequireRole(Roles.Receptionist, Roles.Admin));
-
-    options.AddPolicy(Policies.AdminOnly, policy =>
-        policy.RequireRole(Roles.Admin));
-});
+builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
 
 // 6. Swagger with Bearer Authorize button
 builder.Services.AddEndpointsApiExplorer();

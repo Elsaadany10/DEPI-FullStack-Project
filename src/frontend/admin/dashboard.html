@@ -11,7 +11,7 @@
   <div id="app-navbar"></div>
 
   <main id="main-content" class="container py-4 my-3" tabindex="-1">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div>
         <h1 class="mb-1" id="dashboard-title">Operations Dashboard</h1>
         <p class="text-muted mb-0" id="dashboard-date-subtitle">Today's hotel counts and quick links.</p>
@@ -24,10 +24,24 @@
       </div>
     </div>
 
+    <section class="dash-filter-bar p-3 mb-4" aria-label="Dashboard date and range filter">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Date presets">
+          <button id="dash-range-today" type="button" class="dash-range-btn active" data-range-preset="day">Today</button>
+          <button id="dash-range-last7" type="button" class="dash-range-btn" data-range-preset="last7days">Last 7 Days</button>
+          <button id="dash-range-month" type="button" class="dash-range-btn" data-range-preset="month">This Month</button>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="dash-date-input" id="dash-date-label" class="form-label small fw-semibold mb-0">Date</label>
+          <input id="dash-date-input" type="date" class="form-control form-control-sm" style="min-width: 155px;">
+        </div>
+      </div>
+    </section>
+
     <div id="page-alert" aria-live="polite"></div>
     <div id="dashboard-stats-container"></div>
 
-    <section class="mt-4" aria-label="Today's activity">
+    <section class="mt-4" aria-label="Selected date activity and dining">
       <div class="row g-4">
         <div class="col-12 col-lg-7">
           <article class="card h-100">
@@ -49,17 +63,37 @@
             <div class="card-body p-3 p-md-4 d-flex flex-column">
               <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
-                  <h2 class="h5 mb-1" id="dining-today-title">Dining Reservations Today</h2>
-                  <p class="text-muted small mb-0" id="dining-today-subtitle">Table bookings and live room capacity.</p>
+                  <h2 class="h5 mb-1" id="dining-today-title">Dining Reservations</h2>
+                  <p class="text-muted small mb-0" id="dining-today-subtitle">Confirmed and seated table bookings for the selected date.</p>
                 </div>
                 <a id="dining-today-view-all" href="reservations.html#dining" class="btn btn-outline-primary btn-sm">Manage dining</a>
               </div>
-              <div id="room-breakdown-container" class="mb-4"></div>
               <div id="today-dining-container" class="flex-grow-1"></div>
             </div>
           </article>
         </div>
       </div>
+    </section>
+
+    <section id="recent-past-section" class="mt-4" aria-label="Recent and past reservations">
+      <article class="card">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <h2 class="h5 mb-1" id="recent-past-title">Recent &amp; Past Reservations</h2>
+              <p class="text-muted small mb-0" id="recent-past-subtitle">Historical and period room bookings separate from selected-date arrivals.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Reservation view">
+                <button id="recent-tab-past" type="button" class="btn btn-primary" data-recent-tab="past">Past &amp; Recent</button>
+                <button id="recent-tab-range" type="button" class="btn btn-outline-primary" data-recent-tab="range">In Selected Range</button>
+              </div>
+              <a id="recent-past-view-all" href="reservations.html" class="btn btn-outline-primary btn-sm">View all</a>
+            </div>
+          </div>
+          <div id="recent-past-container"></div>
+        </div>
+      </article>
     </section>
 
     <section class="mt-4" aria-label="Quick actions">
