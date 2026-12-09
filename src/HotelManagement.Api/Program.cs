@@ -8,6 +8,7 @@ using HotelManagement.Api.Data.Seed;
 using HotelManagement.Api.Dtos.Common;
 using HotelManagement.Api.Extensions;
 using HotelManagement.Api.Security;
+using HotelManagement.Api.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Bind & validate JwtSettings (fail-fast if Key is missing or shorter than 32 chars)
 var jwtSection = builder.Configuration.GetSection(JwtSettings.SectionName);
 builder.Services.Configure<JwtSettings>(jwtSection);
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
 
 var jwtSettings = jwtSection.Get<JwtSettings>() ?? new JwtSettings();
 if (string.IsNullOrWhiteSpace(jwtSettings.Key) || jwtSettings.Key.Length < 32)
