@@ -1,0 +1,975 @@
+{
+  "info": {
+    "_postman_id": "8a4f2c10-9e3d-4a8e-b711-5c9e3f1a2001",
+    "name": "Nile View Hotel Management API",
+    "description": "Complete Postman v2.1 collection covering all 9 controllers and 41 REST endpoints of the Nile View Hotel Management System (.NET 10 Web API). Uses {{baseUrl}} and Bearer {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01. Auth, OTP & Password",
+      "description": "Guest registration, Email OTP verification, JWT login, profile, change password, and 3-step forgot/reset password flows (AuthController).",
+      "item": [
+        {
+          "name": "Register Guest (Issues Email OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.devOtpCode) {",
+                  "    pm.environment.set('otpCode', json.devOtpCode);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nadia Mansour\",\n  \"email\": \"nadia.mansour@example.com\",\n  \"password\": \"<your-password-8plus-alphanumeric>\",\n  \"phone\": \"+20 100 555 0199\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Verify Email OTP (Returns JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('token', json.token);",
+                  "    pm.environment.set('guestToken', json.token);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nadia.mansour@example.com\",\n  \"code\": \"{{otpCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verify-email",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "verify-email"]
+            }
+          }
+        },
+        {
+          "name": "Resend Verification OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.devOtpCode) {",
+                  "    pm.environment.set('otpCode', json.devOtpCode);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nadia.mansour@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/resend-verification-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "resend-verification-otp"]
+            }
+          }
+        },
+        {
+          "name": "Login — Guest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('token', json.token);",
+                  "    pm.environment.set('guestToken', json.token);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mona@example.com\",\n  \"password\": \"<seed-demo-password>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login — Receptionist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('token', json.token);",
+                  "    pm.environment.set('receptionistToken', json.token);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"sara@nileview.example\",\n  \"password\": \"<seed-demo-password>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login — Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('token', json.token);",
+                  "    pm.environment.set('adminToken', json.token);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@nileview.example\",\n  \"password\": \"<seed-demo-password>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User (Me) [GuestUp]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Change Password [GuestUp]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"<current-password>\",\n  \"newPassword\": \"<new-password-8plus-alphanumeric>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Forgot Password (Request Reset OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.devOtpCode) {",
+                  "    pm.environment.set('otpCode', json.devOtpCode);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mona@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Verify Reset OTP (Non-Consuming)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mona@example.com\",\n  \"code\": \"{{otpCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verify-reset-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "verify-reset-otp"]
+            }
+          }
+        },
+        {
+          "name": "Reset Password (Consumes OTP)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mona@example.com\",\n  \"code\": \"{{otpCode}}\",\n  \"newPassword\": \"<new-password-8plus-alphanumeric>\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "reset-password"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Availability",
+      "description": "Public room availability search by check-in date, check-out date, and guest count (AvailabilityController).",
+      "item": [
+        {
+          "name": "Search Room Availability [Public]",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/availability?checkIn=2026-12-20&checkOut=2026-12-23&guests=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "availability"],
+              "query": [
+                { "key": "checkIn", "value": "2026-12-20" },
+                { "key": "checkOut", "value": "2026-12-23" },
+                { "key": "guests", "value": "2" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Room Types",
+      "description": "Public catalog lookup and Admin-only creation, updates, and soft deactivation (RoomTypesController).",
+      "item": [
+        {
+          "name": "List Room Types [Public / Admin includeInactive]",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/room-types?includeInactive=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "room-types"],
+              "query": [
+                { "key": "includeInactive", "value": "false" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Room Type by ID [Public]",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "room-types", "{{roomTypeId}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Room Type [AdminOnly]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.environment.set('roomTypeId', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nile Panoramic Suite\",\n  \"description\": \"Corner suite with wrap-around Nile balcony.\",\n  \"pricePerNight\": 3800.00,\n  \"maxGuests\": 3,\n  \"imageUrl\": \"assets/img/rooms/deluxe.jpg\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/room-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "room-types"]
+            }
+          }
+        },
+        {
+          "name": "Update Room Type [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nile Panoramic Suite\",\n  \"description\": \"Updated corner suite with private dining nook.\",\n  \"pricePerNight\": 4000.00,\n  \"maxGuests\": 3,\n  \"imageUrl\": \"assets/img/rooms/deluxe.jpg\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "room-types", "{{roomTypeId}}"]
+            }
+          }
+        },
+        {
+          "name": "Deactivate Room Type [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "room-types", "{{roomTypeId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Rooms",
+      "description": "Physical room inventory inspection (StaffOnly) and CRUD/maintenance management (AdminOnly) (RoomsController).",
+      "item": [
+        {
+          "name": "List Rooms [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms"],
+              "query": [
+                { "key": "roomTypeId", "value": "{{roomTypeId}}", "disabled": true },
+                { "key": "status", "value": "Available", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Room by ID [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms", "{{roomId}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Room [AdminOnly]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.environment.set('roomId', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomNumber\": \"303\",\n  \"floor\": 3,\n  \"roomTypeId\": 4,\n  \"status\": \"Available\",\n  \"notes\": \"Nile facing corner room\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms"]
+            }
+          }
+        },
+        {
+          "name": "Update Room [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomNumber\": \"303\",\n  \"floor\": 3,\n  \"roomTypeId\": 4,\n  \"status\": \"Maintenance\",\n  \"notes\": \"Scheduled balcony inspection\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms", "{{roomId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Room [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms", "{{roomId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Room Reservations",
+      "description": "Room booking creation (Guest self or Staff for guestUserId), queries, cancellation, check-in, and check-out (ReservationsController).",
+      "item": [
+        {
+          "name": "Create Reservation [GuestUp]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.environment.set('reservationId', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomTypeId\": 2,\n  \"guestUserId\": null,\n  \"checkInDate\": \"2026-12-20\",\n  \"checkOutDate\": \"2026-12-23\",\n  \"numberOfGuests\": 2,\n  \"notes\": \"High floor room preferred; late arrival around 18:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations"]
+            }
+          }
+        },
+        {
+          "name": "Get My Reservations [GuestUp]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "my"]
+            }
+          }
+        },
+        {
+          "name": "List All Reservations [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations"],
+              "query": [
+                { "key": "status", "value": "Confirmed", "disabled": true },
+                { "key": "checkInFrom", "value": "2026-12-01", "disabled": true },
+                { "key": "checkInTo", "value": "2026-12-31", "disabled": true },
+                { "key": "search", "value": "HTL-", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Reservation by ID [GuestUp]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Reservation [GuestUp]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Check-In Reservation [StaffOnly]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/check-in",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}", "check-in"]
+            }
+          }
+        },
+        {
+          "name": "Check-Out Reservation [StaffOnly]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/check-out",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}", "check-out"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Payments",
+      "description": "Reservation payment ledger retrieval and Cash/Card payment recording (PaymentsController, StaffOnly).",
+      "item": [
+        {
+          "name": "Get Payments by Reservation [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/payments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}", "payments"]
+            }
+          }
+        },
+        {
+          "name": "Record Payment [StaffOnly]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1200.00,\n  \"method\": \"Card\",\n  \"notes\": \"Front desk partial settlement\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/payments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reservations", "{{reservationId}}", "payments"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Dining Reservations",
+      "description": "Hotel restaurant table reservations for terrace, rooftop, and cafe (DiningReservationsController).",
+      "item": [
+        {
+          "name": "Create Dining Reservation [GuestUp]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.environment.set('diningReservationId', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueId\": \"terrace\",\n  \"reservationDate\": \"2026-12-20\",\n  \"reservationTime\": \"20:00\",\n  \"partySize\": 2,\n  \"guestName\": \"Mona Adel\",\n  \"notes\": \"Window table overlooking the Nile\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations"]
+            }
+          }
+        },
+        {
+          "name": "Get My Dining Reservations [GuestUp]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations", "my"]
+            }
+          }
+        },
+        {
+          "name": "List All Dining Reservations [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations"],
+              "query": [
+                { "key": "status", "value": "Confirmed", "disabled": true },
+                { "key": "venueId", "value": "terrace", "disabled": true },
+                { "key": "search", "value": "DIN-", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Dining Reservation [GuestUp]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations/{{diningReservationId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations", "{{diningReservationId}}", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Seat Dining Reservation [StaffOnly]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations/{{diningReservationId}}/seat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations", "{{diningReservationId}}", "seat"]
+            }
+          }
+        },
+        {
+          "name": "Complete Dining Reservation [StaffOnly]",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-reservations/{{diningReservationId}}/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dining-reservations", "{{diningReservationId}}", "complete"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Operations Dashboard",
+      "description": "Consolidated KPI summary with date, range preset (day, last7days, month), and from/to filtering (DashboardController, StaffOnly).",
+      "item": [
+        {
+          "name": "Get Dashboard Summary [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/summary?range=day",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard", "summary"],
+              "query": [
+                { "key": "date", "value": "2026-12-09", "disabled": true },
+                { "key": "range", "value": "day" },
+                { "key": "from", "value": "2026-12-01", "disabled": true },
+                { "key": "to", "value": "2026-12-09", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Users",
+      "description": "Active guest lookup (StaffOnly) and Admin user listing, staff creation, updates, and guarded deletion (UsersController).",
+      "item": [
+        {
+          "name": "List Users [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [
+                { "key": "role", "value": "Receptionist", "disabled": true },
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Active Guests [StaffOnly]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/guests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "guests"]
+            }
+          }
+        },
+        {
+          "name": "Create Staff User [AdminOnly]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.environment.set('userId', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Tarek El-Sayed\",\n  \"email\": \"tarek.frontdesk@nileview.example\",\n  \"password\": \"<staff-password-8plus-alphanumeric>\",\n  \"phone\": \"+20 100 100 0099\",\n  \"role\": \"Receptionist\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "Update User [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Tarek El-Sayed\",\n  \"phone\": \"+20 100 100 0099\",\n  \"role\": \"Receptionist\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete User [AdminOnly]",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
