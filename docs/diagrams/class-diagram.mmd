@@ -1,0 +1,240 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+classDiagram
+    direction TB
+
+    class User {
+        +int Id
+        +string FullName
+        +string Email
+        +UserRole Role
+        +bool IsActive
+        +bool IsEmailVerified
+        +DateTime CreatedAt
+    }
+
+    class EmailOtp {
+        +int Id
+        +int UserId
+        +OtpPurpose Purpose
+        +string CodeHash
+        +string CodeSalt
+        +DateTime ExpiresAt
+        +int AttemptCount
+        +int MaxAttempts
+        +DateTime? ConsumedAt
+    }
+
+    class RoomType {
+        +int Id
+        +string Name
+        +decimal PricePerNight
+        +int MaxGuests
+        +bool IsActive
+    }
+
+    class Room {
+        +int Id
+        +string RoomNumber
+        +int Floor
+        +int RoomTypeId
+        +RoomStatus Status
+    }
+
+    class Reservation {
+        +int Id
+        +string ReservationCode
+        +int GuestUserId
+        +int RoomId
+        +DateOnly CheckInDate
+        +DateOnly CheckOutDate
+        +decimal NightlyRate
+        +decimal TotalPrice
+        +ReservationStatus Status
+        +string? Notes
+    }
+
+    class Payment {
+        +int Id
+        +int ReservationId
+        +decimal Amount
+        +PaymentMethod Method
+        +DateTime PaidAt
+        +int RecordedByUserId
+    }
+
+    class DiningReservation {
+        +int Id
+        +string ReservationCode
+        +string VenueId
+        +int? GuestUserId
+        +DateOnly ReservationDate
+        +string ReservationTime
+        +int PartySize
+        +DiningReservationStatus Status
+    }
+
+    class UserRole {
+        <<enumeration>>
+        Guest
+        Receptionist
+        Admin
+    }
+
+    class OtpPurpose {
+        <<enumeration>>
+        AccountVerification
+        PasswordReset
+    }
+
+    class RoomStatus {
+        <<enumeration>>
+        Available
+        Maintenance
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        Confirmed
+        CheckedIn
+        CheckedOut
+        Cancelled
+    }
+
+    class PaymentMethod {
+        <<enumeration>>
+        Cash
+        Card
+    }
+
+    class DiningReservationStatus {
+        <<enumeration>>
+        Confirmed
+        Seated
+        Completed
+        Cancelled
+    }
+
+    class IAuthService {
+        <<interface>>
+        +RegisterAsync()
+        +LoginAsync()
+        +VerifyEmailAsync()
+        +ForgotPasswordAsync()
+        +ResetPasswordAsync()
+        +ChangePasswordAsync()
+    }
+    class AuthService
+    class IOtpService {
+        <<interface>>
+        +IssueAndSendAsync()
+        +VerifyAsync()
+    }
+    class OtpService
+    class IEmailSender {
+        <<interface>>
+        +SendAsync()
+    }
+    class SmtpEmailSender
+    class ITokenService {
+        <<interface>>
+        +CreateToken()
+    }
+    class JwtTokenService
+    class IAvailabilityService {
+        <<interface>>
+        +SearchAsync()
+    }
+    class AvailabilityService
+    class IReservationService {
+        <<interface>>
+        +CreateAsync()
+        +CancelAsync()
+        +CheckInAsync()
+        +CheckOutAsync()
+    }
+    class ReservationService
+    class BookingRules {
+        <<static>>
+        +MaxStayNights = 30
+        +Overlaps()
+        +ValidateStayDates()
+        +CalculateNights()
+        +CalculateTotalPrice()
+    }
+    class IDiningReservationService {
+        <<interface>>
+        +CreateAsync()
+        +CancelAsync()
+        +SeatAsync()
+        +CompleteAsync()
+    }
+    class DiningReservationService
+    class IPaymentService {
+        <<interface>>
+        +AddAsync()
+        +GetByReservationAsync()
+    }
+    class PaymentService
+    class IDashboardService {
+        <<interface>>
+        +GetSummaryAsync()
+    }
+    class DashboardService
+    class IUserService {
+        <<interface>>
+        +ListAsync()
+        +CreateStaffAsync()
+        +UpdateAsync()
+        +DeleteAsync()
+    }
+    class UserService
+    class IRoomService {
+        <<interface>>
+        +ListAsync()
+        +CreateAsync()
+        +UpdateAsync()
+        +DeleteAsync()
+    }
+    class RoomService
+    class IRoomTypeService {
+        <<interface>>
+        +ListAsync()
+        +CreateAsync()
+        +UpdateAsync()
+        +DeactivateAsync()
+    }
+    class RoomTypeService
+
+    User "1" --> "*" EmailOtp : has
+    User "1" --> "*" Reservation : books
+    User "1" --> "*" Payment : records
+    User "0..1" --> "*" DiningReservation : reserves
+    RoomType "1" --> "*" Room : contains
+    Room "1" --> "*" Reservation : hosts
+    Reservation "1" --> "*" Payment : collects
+
+    User --> UserRole
+    EmailOtp --> OtpPurpose
+    Room --> RoomStatus
+    Reservation --> ReservationStatus
+    Payment --> PaymentMethod
+    DiningReservation --> DiningReservationStatus
+
+    IAuthService <|.. AuthService
+    IOtpService <|.. OtpService
+    IEmailSender <|.. SmtpEmailSender
+    ITokenService <|.. JwtTokenService
+    IAvailabilityService <|.. AvailabilityService
+    IReservationService <|.. ReservationService
+    IDiningReservationService <|.. DiningReservationService
+    IPaymentService <|.. PaymentService
+    IDashboardService <|.. DashboardService
+    IUserService <|.. UserService
+    IRoomService <|.. RoomService
+    IRoomTypeService <|.. RoomTypeService
+
+    AuthService --> IOtpService
+    AuthService --> ITokenService
+    OtpService --> IEmailSender
+    ReservationService --> BookingRules
+    AvailabilityService --> BookingRules

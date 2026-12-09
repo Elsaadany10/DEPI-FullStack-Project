@@ -1,0 +1,50 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+flowchart TB
+    subgraph Client["Client Browser (Bilingual EN / AR RTL)"]
+        direction LR
+        GuestPortal["Guest Portal\nindex, rooms, room-details, booking,\nmy-reservations, register, login, forgot-password"]
+        StaffPortal["Staff & Admin Portal\nadmin/dashboard, admin/reservations,\nadmin/rooms, admin/room-types, admin/users"]
+        SharedJS["Shared Frontend Modules & Bootstrap 5\napi.js, auth.js, config.js, i18n.js,\nlayout.js, date-picker.js, ui.js, theme.css"]
+    end
+
+    subgraph Api["ASP.NET Core 10 Web API (HotelManagement.Api)"]
+        direction TB
+        subgraph Pipeline["HTTP Middleware & Security Pipeline"]
+            direction LR
+            MW["ExceptionMiddleware -> Swagger (Dev)\n-> HttpsRedirection -> StaticFiles (../frontend / wwwroot)"]
+            Security["CORS Policy -> JwtBearer Auth\n-> RBAC Policies (GuestUp, StaffOnly, AdminOnly)"]
+            MW --> Security
+        end
+
+        subgraph Controllers["API Controllers (9)"]
+            direction LR
+            CtrlAuth["AuthController\nUsersController"]
+            CtrlBooking["AvailabilityController\nReservationsController\nDiningReservationsController"]
+            CtrlOps["PaymentsController\nDashboardController\nRoomsController | RoomTypesController"]
+        end
+
+        subgraph Services["Business Services & Infrastructure"]
+            direction LR
+            SvcAuth["AuthService & OtpService\nAccountHelpers & JwtTokenService\nUserService"]
+            SvcBooking["ReservationService & BookingRules\nAvailabilityService & PaymentService\nDiningReservationService"]
+            SvcOps["DashboardService\nRoomService & RoomTypeService\nIClock / SystemClock"]
+            EmailSender["SmtpEmailSender\n(EmailSettings + Dev Fallback)"]
+        end
+
+        Pipeline --> Controllers
+        Controllers --> Services
+    end
+
+    subgraph Data["Persistence & External Services"]
+        direction LR
+        EFCore["EF Core 10\nAppDbContext & 3 Migrations"]
+        SqlServer[("Microsoft SQL Server\nUsers, EmailOtps, RoomTypes, Rooms,\nReservations, Payments, DiningReservations")]
+        Smtp["External SMTP Email Service\n(TLS/SSL OTP & Password Reset)"]
+        EFCore --> SqlServer
+    end
+
+    GuestPortal --> SharedJS
+    StaffPortal --> SharedJS
+    SharedJS -->|"HTTPS / JSON + Bearer JWT"| Pipeline
+    Services -->|"LINQ / Async Queries"| EFCore
+    EmailSender -->|"System.Net.Mail.SmtpClient"| Smtp

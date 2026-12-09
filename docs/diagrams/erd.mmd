@@ -1,0 +1,94 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+erDiagram
+    Users {
+        int Id PK
+        nvarchar FullName
+        nvarchar Email UK
+        nvarchar PasswordHash
+        nvarchar Phone
+        nvarchar Role
+        bit IsActive
+        bit IsEmailVerified
+        datetime2 CreatedAt
+    }
+
+    EmailOtps {
+        int Id PK
+        int UserId FK
+        nvarchar Email
+        nvarchar Purpose
+        nvarchar CodeHash
+        nvarchar CodeSalt
+        datetime2 CreatedAt
+        datetime2 ExpiresAt
+        int AttemptCount
+        int MaxAttempts
+        datetime2 ConsumedAt
+    }
+
+    RoomTypes {
+        int Id PK
+        nvarchar Name UK
+        nvarchar Description
+        decimal PricePerNight
+        int MaxGuests
+        nvarchar ImageUrl
+        bit IsActive
+    }
+
+    Rooms {
+        int Id PK
+        nvarchar RoomNumber UK
+        int Floor
+        int RoomTypeId FK
+        nvarchar Status
+        nvarchar Notes
+    }
+
+    Reservations {
+        int Id PK
+        nvarchar ReservationCode UK
+        int GuestUserId FK
+        int RoomId FK
+        date CheckInDate
+        date CheckOutDate
+        int NumberOfGuests
+        decimal NightlyRate
+        decimal TotalPrice
+        nvarchar Status
+        nvarchar Notes
+        datetime2 CreatedAt
+    }
+
+    Payments {
+        int Id PK
+        int ReservationId FK
+        decimal Amount
+        nvarchar Method
+        datetime2 PaidAt
+        int RecordedByUserId FK
+        nvarchar Notes
+    }
+
+    DiningReservations {
+        int Id PK
+        nvarchar ReservationCode UK
+        nvarchar VenueId
+        nvarchar VenueName
+        int GuestUserId FK
+        nvarchar GuestName
+        date ReservationDate
+        nvarchar ReservationTime
+        int PartySize
+        nvarchar Status
+        nvarchar Notes
+        datetime2 CreatedAt
+    }
+
+    Users ||--o{ EmailOtps : "receives (Cascade)"
+    Users ||--o{ Reservations : "books (Restrict)"
+    Users ||--o{ Payments : "records as staff (Restrict)"
+    Users |o--o{ DiningReservations : "reserves optional (Restrict)"
+    RoomTypes ||--o{ Rooms : "categorizes (Restrict)"
+    Rooms ||--o{ Reservations : "assigned to (Restrict)"
+    Reservations ||--o{ Payments : "paid by (Restrict)"

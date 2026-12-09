@@ -1,0 +1,38 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+sequenceDiagram
+    autonumber
+    actor Guest as Guest Browser
+    participant AuthCtrl as AuthController
+    participant AuthSvc as AuthService
+    participant OtpSvc as OtpService
+    participant Smtp as SmtpEmailSender
+    participant Db as AppDbContext / SQL Server
+    participant Jwt as JwtTokenService
+
+    rect rgb(248, 250, 252)
+        Note over Guest,Db: Phase 1 — Guest Registration & OTP Dispatch
+        Guest->>AuthCtrl: POST /api/auth/register (fullName, email, phone, password)
+        AuthCtrl->>AuthSvc: RegisterAsync(request)
+        AuthSvc->>AuthSvc: AccountHelpers validation & NormalizeEmail
+        AuthSvc->>Db: Check unique email (409 if exists)
+        AuthSvc->>Db: Insert User (Role=Guest, IsActive=true, IsEmailVerified=false)
+        AuthSvc->>OtpSvc: IssueAndSendAsync(user, AccountVerification)
+        OtpSvc->>Db: Consume prior active OTPs & store 6-digit salted SHA-256 hash (10m, 5 attempts)
+        OtpSvc->>Smtp: SendAsync(email, subject, htmlBody, plainBody)
+        Note over Smtp: Sends via SMTP TLS/SSL (or logs + devOtpCode in Development)
+        OtpSvc-->>AuthSvc: OtpIssueResult(expiresAt, devOtpCode)
+        AuthCtrl-->>Guest: 201 Created (RequiresVerification=true, Token="")
+    end
+
+    rect rgb(250, 248, 244)
+        Note over Guest,Jwt: Phase 2 — Email OTP Verification & JWT Issuance
+        Guest->>AuthCtrl: POST /api/auth/verify-email (email, 6-digit code)
+        AuthCtrl->>AuthSvc: VerifyEmailAsync(request)
+        AuthSvc->>Db: Load active unverified User by email
+        AuthSvc->>OtpSvc: VerifyAsync(userId, AccountVerification, code, consume=true)
+        OtpSvc->>Db: Validate expiry, attempts <= 5 & FixedTimeEquals hash, then set ConsumedAt
+        AuthSvc->>Db: Set IsEmailVerified = true & SaveChangesAsync()
+        AuthSvc->>Jwt: CreateToken(user) (HMAC-SHA256)
+        Jwt-->>AuthSvc: Signed JWT Bearer token
+        AuthCtrl-->>Guest: 200 OK (Token + UserDto, RequiresVerification=false)
+    end

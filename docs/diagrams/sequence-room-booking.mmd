@@ -1,0 +1,37 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#F1F5F9', 'primaryTextColor': '#0F233C', 'primaryBorderColor': '#0F233C', 'lineColor': '#334155', 'secondaryColor': '#FAF8F4', 'tertiaryColor': '#FFFFFF', 'fontFamily': 'Segoe UI, Arial, sans-serif'}}}%%
+sequenceDiagram
+    autonumber
+    actor Guest as Guest Browser
+    participant AvailCtrl as AvailabilityController
+    participant AvailSvc as AvailabilityService
+    participant ResCtrl as ReservationsController
+    participant ResSvc as ReservationService
+    participant Rules as BookingRules
+    participant Db as AppDbContext / SQL Server
+
+    rect rgb(248, 250, 252)
+        Note over Guest,Db: Phase 1 — Public Availability Search
+        Guest->>AvailCtrl: GET /api/availability?checkIn&checkOut&guests
+        AvailCtrl->>AvailSvc: SearchAsync(checkIn, checkOut, guests)
+        AvailSvc->>Rules: ValidateStayDates(checkIn, checkOut, today) (max 30 nights)
+        AvailSvc->>Db: Query active RoomTypes (MaxGuests >= guests) & Available Rooms
+        AvailSvc->>Db: Query blocking Confirmed / CheckedIn Reservations
+        AvailSvc->>Rules: Filter overlaps (existingCheckIn < checkOut && existingCheckOut > checkIn)
+        AvailSvc->>Rules: CalculateNights & CalculateTotalPrice
+        AvailCtrl-->>Guest: 200 OK (AvailableRoomTypeDto[] with counts & TotalPrice)
+    end
+
+    rect rgb(250, 248, 244)
+        Note over Guest,Db: Phase 2 — Authenticated Reservation Creation (GuestUp)
+        Guest->>ResCtrl: POST /api/reservations (roomTypeId, dates, guests, notes) [Bearer JWT]
+        ResCtrl->>ResSvc: CreateAsync(request, currentUser)
+        ResSvc->>Rules: ValidateStayDates & verify GuestUserId authorization
+        Note over ResSvc: Acquire BookingLock.WaitAsync() (SemaphoreSlim 1,1)
+        ResSvc->>Db: Load active RoomType (check MaxGuests) & Available Rooms
+        ResSvc->>Db: Query overlapping Confirmed / CheckedIn Reservations
+        ResSvc->>ResSvc: Pick lowest free RoomNumber (409 Conflict if none)
+        ResSvc->>ResSvc: Generate unique HTL-XXXXXX code & snapshot NightlyRate / TotalPrice
+        ResSvc->>Db: Insert Reservation (Status=Confirmed) & SaveChangesAsync()
+        Note over ResSvc: Release BookingLock.Release() in finally block
+        ResCtrl-->>Guest: 201 Created (ReservationDto + Location header)
+    end

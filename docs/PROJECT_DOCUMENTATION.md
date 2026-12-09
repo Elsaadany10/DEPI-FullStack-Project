@@ -17,46 +17,32 @@ Nile View Hotel is a full-stack hotel operations, room booking, and dining reser
 | **Receptionist** | `Policies.StaffOnly` | Operations Dashboard (KPIs, date/range filtering, quick check-in/out & dining actions), searching/filtering all room and dining reservations, creating bookings on behalf of active guests (`GET /api/users/guests`), check-in/check-out/cancel, payment recording (`Cash`/`Card`), dining `seat`/`complete`/`cancel`, and read-only room list access. |
 | **Admin** | `Policies.AdminOnly` | Full Receptionist permissions plus `RoomTypes` CRUD & soft deactivation (including `includeInactive=true`), `Rooms` CRUD & maintenance/delete guards, and `Users` management (list/filter, create `Receptionist`/`Admin`, edit profile/role/active status, and safe deletion). |
 
+### Use Case Diagram
+![Use Case Diagram](diagrams/use-case.png)
+Source: [diagrams/use-case.mmd](diagrams/use-case.mmd)
+
+### Architecture & Design Diagrams Index
+
+| Diagram | Image | Mermaid Source |
+| --- | --- | --- |
+| System Architecture | [system-architecture.png](diagrams/system-architecture.png) | [system-architecture.mmd](diagrams/system-architecture.mmd) |
+| Entity Relationship Diagram (ERD) | [erd.png](diagrams/erd.png) | [erd.mmd](diagrams/erd.mmd) |
+| Use Case Diagram | [use-case.png](diagrams/use-case.png) | [use-case.mmd](diagrams/use-case.mmd) |
+| Sequence: Guest Registration & OTP Verification | [sequence-auth-otp.png](diagrams/sequence-auth-otp.png) | [sequence-auth-otp.mmd](diagrams/sequence-auth-otp.mmd) |
+| Sequence: Room Availability & Reservation Creation | [sequence-room-booking.png](diagrams/sequence-room-booking.png) | [sequence-room-booking.mmd](diagrams/sequence-room-booking.mmd) |
+| Domain & Service Class Diagram | [class-diagram.png](diagrams/class-diagram.png) | [class-diagram.mmd](diagrams/class-diagram.mmd) |
+
 ---
 
 ## 2. System Architecture
 
-```text
-+-----------------------------------------------------------------------+
-|                     Client Browser (Desktop / Mobile)                 |
-|      Public Guest Portal (EN/AR)     |    Staff & Admin Portal (EN/AR)|
-+--------------------------------------+--------------------------------+
-                                       | HTTPS + JSON + Bearer JWT
-                                       v
-+-----------------------------------------------------------------------+
-|                 ASP.NET Core 10 Pipeline (Program.cs)                 |
-|  ExceptionMiddleware -> Swagger (Dev) -> HttpsRedirection ->          |
-|  StaticFiles (../frontend or wwwroot) -> CORS -> JwtBearer -> RBAC    |
-+--------------------------------------+--------------------------------+
-                                       |
-                                       v
-+-----------------------------------------------------------------------+
-|                       Controllers & DTO Layer                         |
-|  Auth | Availability | Dashboard | DiningReservations | Payments |    |
-|  Reservations | Rooms | RoomTypes | Users                             |
-+--------------------------------------+--------------------------------+
-                                       |
-                                       v
-+-----------------------------------------------------------------------+
-|                   Services & Domain Rules Layer                       |
-|  AuthService, OtpService, AccountHelpers, SmtpEmailSender,            |
-|  BookingRules, ReservationService, AvailabilityService,               |
-|  PaymentService, DiningReservationService, DashboardService,          |
-|  RoomTypeService, RoomService, UserService, IClock/SystemClock        |
-+--------------------------------------+--------------------------------+
-                                       | EF Core 10 (SqlServer)
-                                       v
-+-----------------------------------------------------------------------+
-|                 SQL Server (AppDbContext + Migrations)                |
-|  Users | EmailOtps | RoomTypes | Rooms | Reservations | Payments |    |
-|  DiningReservations                                                   |
-+-----------------------------------------------------------------------+
-```
+![System Architecture](diagrams/system-architecture.png)
+Source: [diagrams/system-architecture.mmd](diagrams/system-architecture.mmd)
+
+### Domain & Service Class Diagram
+
+![Class Diagram](diagrams/class-diagram.png)
+Source: [diagrams/class-diagram.mmd](diagrams/class-diagram.mmd)
 
 ### Key Architectural Decisions
 - **Fail-Fast Configuration Validation (`Program.cs`):** Startup immediately throws if `Jwt:Key` is missing or shorter than 32 characters, or if `ConnectionStrings:DefaultConnection` is missing.
@@ -72,6 +58,11 @@ Nile View Hotel is a full-stack hotel operations, room booking, and dining reser
 ## 3. Database Schema, Constraints & Migrations
 
 Managed by EF Core 10 (`AppDbContext` in `src/HotelManagement.Api/Data/AppDbContext.cs`) with Fluent API configurations under `src/HotelManagement.Api/Data/Configurations/`.
+
+### Entity Relationship Diagram
+
+![Entity Relationship Diagram](diagrams/erd.png)
+Source: [diagrams/erd.mmd](diagrams/erd.mmd)
 
 ### Tables (`DbSet<T>`)
 
@@ -123,6 +114,10 @@ Managed by EF Core 10 (`AppDbContext` in `src/HotelManagement.Api/Data/AppDbCont
   - `POST /api/auth/reset-password`: Verifies and consumes the OTP (`consume: true`), updates `PasswordHash`, and sets `IsEmailVerified = true`.
   - `POST /api/auth/change-password` (`GuestUp`): Verifies `CurrentPassword`, validates `NewPassword`, rejects matching current password, and updates `PasswordHash`.
 
+#### Sequence Diagram: Registration & Email OTP Verification
+![Guest Registration and OTP Verification Sequence](diagrams/sequence-auth-otp.png)
+Source: [diagrams/sequence-auth-otp.mmd](diagrams/sequence-auth-otp.mmd)
+
 ### Room Reservations, Availability & Payments
 - **Stay Date & Capacity Rules (`BookingRules` & `AvailabilityService`):**
   - `CheckInDate >= Today`, `CheckOutDate > CheckInDate`, max stay **30 nights** (`MaxStayNights = 30`).
@@ -137,6 +132,10 @@ Managed by EF Core 10 (`AppDbContext` in `src/HotelManagement.Api/Data/AppDbCont
   - `CheckOut` (`StaffOnly`): `CheckedIn` only; early check-out and unpaid balance are allowed.
 - **Payments (`PaymentService`):**
   - `StaffOnly`; rejects `Cancelled` reservations; requires `Amount > 0`, <= 2 decimal places, `Amount <= remaining balance`, and `Method` in `{ Cash, Card }`.
+
+#### Sequence Diagram: Availability Search & Room Reservation Creation
+![Room Availability and Booking Sequence](diagrams/sequence-room-booking.png)
+Source: [diagrams/sequence-room-booking.mmd](diagrams/sequence-room-booking.mmd)
 
 ### Dining Reservations (`DiningReservationService`)
 - Supported venues: `terrace` (*Al-Nile Terrace*), `rooftop` (*Lotus Rooftop Lounge*), `cafe` (*Corniche Artisan Café*).

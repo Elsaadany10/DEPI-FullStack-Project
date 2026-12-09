@@ -87,6 +87,7 @@ HotelManagement.slnx
 │   ├── api-contract.md
 │   ├── db/                           # database-design.md & schema.sql
 │   ├── design/                       # tokens.md, figma-link.md, credits.md
+│   ├── diagrams/                     # Mermaid sources (.mmd) & high-res PNG exports
 │   ├── frontend/                     # shared-js-api.md
 │   └── testing/                      # accessibility-check.md & security-checklist.md
 ├── src/
@@ -112,6 +113,17 @@ HotelManagement.slnx
 ```
 
 > **Single-Source Frontend Serving:** Locally, `Program.cs` serves `src/frontend` directly via `PhysicalFileProvider`. During `dotnet publish`, `HotelManagement.Api.csproj` copies `src/frontend/**` into `wwwroot/` automatically so no duplicate `wwwroot` folder is tracked in Git.
+
+### Architecture & Design Diagrams
+
+| Diagram | Preview / Image | Mermaid Source |
+| --- | --- | --- |
+| **System Architecture** | [system-architecture.png](docs/diagrams/system-architecture.png) | [system-architecture.mmd](docs/diagrams/system-architecture.mmd) |
+| **Entity Relationship Diagram (ERD)** | [erd.png](docs/diagrams/erd.png) | [erd.mmd](docs/diagrams/erd.mmd) |
+| **Use Case Diagram** | [use-case.png](docs/diagrams/use-case.png) | [use-case.mmd](docs/diagrams/use-case.mmd) |
+| **Sequence: Registration & Email OTP** | [sequence-auth-otp.png](docs/diagrams/sequence-auth-otp.png) | [sequence-auth-otp.mmd](docs/diagrams/sequence-auth-otp.mmd) |
+| **Sequence: Availability & Room Booking** | [sequence-room-booking.png](docs/diagrams/sequence-room-booking.png) | [sequence-room-booking.mmd](docs/diagrams/sequence-room-booking.mmd) |
+| **Domain & Service Class Diagram** | [class-diagram.png](docs/diagrams/class-diagram.png) | [class-diagram.mmd](docs/diagrams/class-diagram.mmd) |
 
 ---
 
