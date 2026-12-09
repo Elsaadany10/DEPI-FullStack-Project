@@ -18,31 +18,31 @@ Nile View Hotel is a full-stack hotel operations, room booking, and dining reser
 | **Admin** | `Policies.AdminOnly` | Full Receptionist permissions plus `RoomTypes` CRUD & soft deactivation (including `includeInactive=true`), `Rooms` CRUD & maintenance/delete guards, and `Users` management (list/filter, create `Receptionist`/`Admin`, edit profile/role/active status, and safe deletion). |
 
 ### Use Case Diagram
-![Use Case Diagram](diagrams/use-case.png)
-Source: [diagrams/use-case.mmd](diagrams/use-case.mmd)
+![Use Case Diagram](./diagrams/use-case.png)  
+Mermaid source: [./diagrams/use-case.mmd](./diagrams/use-case.mmd)
 
 ### Architecture & Design Diagrams Index
 
 | Diagram | Image | Mermaid Source |
 | --- | --- | --- |
-| System Architecture | [system-architecture.png](diagrams/system-architecture.png) | [system-architecture.mmd](diagrams/system-architecture.mmd) |
-| Entity Relationship Diagram (ERD) | [erd.png](diagrams/erd.png) | [erd.mmd](diagrams/erd.mmd) |
-| Use Case Diagram | [use-case.png](diagrams/use-case.png) | [use-case.mmd](diagrams/use-case.mmd) |
-| Sequence: Guest Registration & OTP Verification | [sequence-auth-otp.png](diagrams/sequence-auth-otp.png) | [sequence-auth-otp.mmd](diagrams/sequence-auth-otp.mmd) |
-| Sequence: Room Availability & Reservation Creation | [sequence-room-booking.png](diagrams/sequence-room-booking.png) | [sequence-room-booking.mmd](diagrams/sequence-room-booking.mmd) |
-| Domain & Service Class Diagram | [class-diagram.png](diagrams/class-diagram.png) | [class-diagram.mmd](diagrams/class-diagram.mmd) |
+| System Architecture | [./diagrams/system-architecture.png](./diagrams/system-architecture.png) | [./diagrams/system-architecture.mmd](./diagrams/system-architecture.mmd) |
+| Entity Relationship Diagram (ERD) | [./diagrams/erd.png](./diagrams/erd.png) | [./diagrams/erd.mmd](./diagrams/erd.mmd) |
+| Use Case Diagram | [./diagrams/use-case.png](./diagrams/use-case.png) | [./diagrams/use-case.mmd](./diagrams/use-case.mmd) |
+| Sequence: Guest Registration & OTP Verification | [./diagrams/sequence-auth-otp.png](./diagrams/sequence-auth-otp.png) | [./diagrams/sequence-auth-otp.mmd](./diagrams/sequence-auth-otp.mmd) |
+| Sequence: Room Availability & Reservation Creation | [./diagrams/sequence-room-booking.png](./diagrams/sequence-room-booking.png) | [./diagrams/sequence-room-booking.mmd](./diagrams/sequence-room-booking.mmd) |
+| Domain & Service Class Diagram | [./diagrams/class-diagram.png](./diagrams/class-diagram.png) | [./diagrams/class-diagram.mmd](./diagrams/class-diagram.mmd) |
 
 ---
 
 ## 2. System Architecture
 
-![System Architecture](diagrams/system-architecture.png)
-Source: [diagrams/system-architecture.mmd](diagrams/system-architecture.mmd)
+![System Architecture](./diagrams/system-architecture.png)  
+Mermaid source: [./diagrams/system-architecture.mmd](./diagrams/system-architecture.mmd)
 
 ### Domain & Service Class Diagram
 
-![Class Diagram](diagrams/class-diagram.png)
-Source: [diagrams/class-diagram.mmd](diagrams/class-diagram.mmd)
+![Domain & Service Class Diagram](./diagrams/class-diagram.png)  
+Mermaid source: [./diagrams/class-diagram.mmd](./diagrams/class-diagram.mmd)
 
 ### Key Architectural Decisions
 - **Fail-Fast Configuration Validation (`Program.cs`):** Startup immediately throws if `Jwt:Key` is missing or shorter than 32 characters, or if `ConnectionStrings:DefaultConnection` is missing.
@@ -61,8 +61,8 @@ Managed by EF Core 10 (`AppDbContext` in `src/HotelManagement.Api/Data/AppDbCont
 
 ### Entity Relationship Diagram
 
-![Entity Relationship Diagram](diagrams/erd.png)
-Source: [diagrams/erd.mmd](diagrams/erd.mmd)
+![Entity Relationship Diagram](./diagrams/erd.png)  
+Mermaid source: [./diagrams/erd.mmd](./diagrams/erd.mmd)
 
 ### Tables (`DbSet<T>`)
 
@@ -115,8 +115,8 @@ Source: [diagrams/erd.mmd](diagrams/erd.mmd)
   - `POST /api/auth/change-password` (`GuestUp`): Verifies `CurrentPassword`, validates `NewPassword`, rejects matching current password, and updates `PasswordHash`.
 
 #### Sequence Diagram: Registration & Email OTP Verification
-![Guest Registration and OTP Verification Sequence](diagrams/sequence-auth-otp.png)
-Source: [diagrams/sequence-auth-otp.mmd](diagrams/sequence-auth-otp.mmd)
+![Guest Registration and Email OTP Verification Sequence](./diagrams/sequence-auth-otp.png)  
+Mermaid source: [./diagrams/sequence-auth-otp.mmd](./diagrams/sequence-auth-otp.mmd)
 
 ### Room Reservations, Availability & Payments
 - **Stay Date & Capacity Rules (`BookingRules` & `AvailabilityService`):**
@@ -134,8 +134,8 @@ Source: [diagrams/sequence-auth-otp.mmd](diagrams/sequence-auth-otp.mmd)
   - `StaffOnly`; rejects `Cancelled` reservations; requires `Amount > 0`, <= 2 decimal places, `Amount <= remaining balance`, and `Method` in `{ Cash, Card }`.
 
 #### Sequence Diagram: Availability Search & Room Reservation Creation
-![Room Availability and Booking Sequence](diagrams/sequence-room-booking.png)
-Source: [diagrams/sequence-room-booking.mmd](diagrams/sequence-room-booking.mmd)
+![Room Availability and Reservation Creation Sequence](./diagrams/sequence-room-booking.png)  
+Mermaid source: [./diagrams/sequence-room-booking.mmd](./diagrams/sequence-room-booking.mmd)
 
 ### Dining Reservations (`DiningReservationService`)
 - Supported venues: `terrace` (*Al-Nile Terrace*), `rooftop` (*Lotus Rooftop Lounge*), `cafe` (*Corniche Artisan Café*).

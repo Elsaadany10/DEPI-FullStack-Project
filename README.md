@@ -17,6 +17,10 @@ Nile View Hotel serves both public guests and internal hotel staff from a unifie
 | **Receptionist** | `StaffOnly` | Access the **Operations Dashboard** (date/range filters, consolidated KPIs, quick check-in/out and dining seat/complete actions); search and filter all room and dining reservations; create room bookings for active guests; check in, check out, or cancel `Confirmed` room reservations; record `Cash`/`Card` payments; seat/complete/cancel dining reservations; inspect rooms inventory (read-only). |
 | **Admin** | `AdminOnly` | Full Receptionist capabilities plus creating, editing, and soft-deactivating **Room Types** (and viewing inactive types); creating, editing, setting `Maintenance`, and deleting **Rooms** (guarded against reservation history); listing, filtering, creating `Receptionist`/`Admin` staff accounts, editing profiles/roles/active status, and safely deleting **Users**. |
 
+### Use Case Diagram
+![Use Case Diagram](./docs/diagrams/use-case.png)  
+Mermaid source: [./docs/diagrams/use-case.mmd](./docs/diagrams/use-case.mmd)
+
 ---
 
 ## 2. Core Features & Implemented Business Rules
@@ -31,6 +35,10 @@ Nile View Hotel serves both public guests and internal hotel staff from a unifie
   - `Confirmed` -> `CheckedIn` (staff only, allowed when `Today >= CheckInDate` and `Today < CheckOutDate`).
   - `CheckedIn` -> `CheckedOut` (staff only; early check-out and unpaid balances are permitted).
   - `Confirmed` -> `Cancelled`: Guests may cancel their own `Confirmed` reservation on or before `CheckInDate`; staff may cancel any `Confirmed` reservation. Recorded payments remain in payment history (no refund workflow).
+
+#### Sequence Diagram: Room Availability & Reservation Creation
+![Room Availability and Reservation Creation Sequence](./docs/diagrams/sequence-room-booking.png)  
+Mermaid source: [./docs/diagrams/sequence-room-booking.mmd](./docs/diagrams/sequence-room-booking.mmd)
 
 ### Payments
 - Staff record `Cash` or `Card` payments against non-cancelled reservations (`POST /api/reservations/{reservationId}/payments`).
@@ -57,6 +65,10 @@ Nile View Hotel serves both public guests and internal hotel staff from a unifie
 - **Forgot Password & Change Password:**
   - 3-step OTP reset flow on `forgot-password.html` (`POST /api/auth/forgot-password` -> `verify-reset-otp` -> `reset-password`, which also marks `IsEmailVerified = true`).
   - Authenticated **Change Password** modal accessible from the navbar user menu (`POST /api/auth/change-password`), verifying the current password and rejecting reuse of the same password.
+
+#### Sequence Diagram: Guest Registration & Email OTP Verification
+![Guest Registration and Email OTP Verification Sequence](./docs/diagrams/sequence-auth-otp.png)  
+Mermaid source: [./docs/diagrams/sequence-auth-otp.mmd](./docs/diagrams/sequence-auth-otp.mmd)
 
 ### Admin User Management, Room Guards & Operations Dashboard
 - **User Management (`UserService` & `admin/users.html`):**
@@ -118,12 +130,24 @@ HotelManagement.slnx
 
 | Diagram | Preview / Image | Mermaid Source |
 | --- | --- | --- |
-| **System Architecture** | [system-architecture.png](docs/diagrams/system-architecture.png) | [system-architecture.mmd](docs/diagrams/system-architecture.mmd) |
-| **Entity Relationship Diagram (ERD)** | [erd.png](docs/diagrams/erd.png) | [erd.mmd](docs/diagrams/erd.mmd) |
-| **Use Case Diagram** | [use-case.png](docs/diagrams/use-case.png) | [use-case.mmd](docs/diagrams/use-case.mmd) |
-| **Sequence: Registration & Email OTP** | [sequence-auth-otp.png](docs/diagrams/sequence-auth-otp.png) | [sequence-auth-otp.mmd](docs/diagrams/sequence-auth-otp.mmd) |
-| **Sequence: Availability & Room Booking** | [sequence-room-booking.png](docs/diagrams/sequence-room-booking.png) | [sequence-room-booking.mmd](docs/diagrams/sequence-room-booking.mmd) |
-| **Domain & Service Class Diagram** | [class-diagram.png](docs/diagrams/class-diagram.png) | [class-diagram.mmd](docs/diagrams/class-diagram.mmd) |
+| **System Architecture** | [./docs/diagrams/system-architecture.png](./docs/diagrams/system-architecture.png) | [./docs/diagrams/system-architecture.mmd](./docs/diagrams/system-architecture.mmd) |
+| **Entity Relationship Diagram (ERD)** | [./docs/diagrams/erd.png](./docs/diagrams/erd.png) | [./docs/diagrams/erd.mmd](./docs/diagrams/erd.mmd) |
+| **Use Case Diagram** | [./docs/diagrams/use-case.png](./docs/diagrams/use-case.png) | [./docs/diagrams/use-case.mmd](./docs/diagrams/use-case.mmd) |
+| **Sequence: Registration & Email OTP** | [./docs/diagrams/sequence-auth-otp.png](./docs/diagrams/sequence-auth-otp.png) | [./docs/diagrams/sequence-auth-otp.mmd](./docs/diagrams/sequence-auth-otp.mmd) |
+| **Sequence: Availability & Room Booking** | [./docs/diagrams/sequence-room-booking.png](./docs/diagrams/sequence-room-booking.png) | [./docs/diagrams/sequence-room-booking.mmd](./docs/diagrams/sequence-room-booking.mmd) |
+| **Domain & Service Class Diagram** | [./docs/diagrams/class-diagram.png](./docs/diagrams/class-diagram.png) | [./docs/diagrams/class-diagram.mmd](./docs/diagrams/class-diagram.mmd) |
+
+#### System Architecture
+![System Architecture](./docs/diagrams/system-architecture.png)  
+Mermaid source: [./docs/diagrams/system-architecture.mmd](./docs/diagrams/system-architecture.mmd)
+
+#### Entity Relationship Diagram (ERD)
+![Entity Relationship Diagram](./docs/diagrams/erd.png)  
+Mermaid source: [./docs/diagrams/erd.mmd](./docs/diagrams/erd.mmd)
+
+#### Domain & Service Class Diagram
+![Domain & Service Class Diagram](./docs/diagrams/class-diagram.png)  
+Mermaid source: [./docs/diagrams/class-diagram.mmd](./docs/diagrams/class-diagram.mmd)
 
 ---
 
