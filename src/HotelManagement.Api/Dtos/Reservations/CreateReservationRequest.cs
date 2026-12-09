@@ -7,6 +7,9 @@ public class CreateReservationRequest
     [Range(1, int.MaxValue, ErrorMessage = "Room type is required.")]
     public int RoomTypeId { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Guest user ID must be valid.")]
+    public int? GuestUserId { get; set; }
+
     [Required(ErrorMessage = "Check-in date is required.")]
     public DateOnly CheckInDate { get; set; }
 

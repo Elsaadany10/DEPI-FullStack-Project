@@ -16,6 +16,7 @@
         <h1 class="mb-1" id="res-page-title">Reservations</h1>
         <p class="text-muted mb-0" id="res-page-subtitle">Manage arrivals, check-ins, check-outs, cancellations, and guest payments.</p>
       </div>
+      <button id="create-reservation-btn" type="button" class="btn btn-primary">New Reservation</button>
     </div>
 
     <div id="page-alert" aria-live="polite"></div>
@@ -171,6 +172,56 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" id="modal-close-btn" data-bs-dismiss="modal">Close</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create room reservation modal (Staff/Receptionist/Admin) -->
+  <div class="modal fade" id="create-reservation-modal" tabindex="-1" aria-labelledby="create-res-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="create-res-modal-title">New Room Reservation</h2>
+          <button type="button" class="btn-close" id="create-res-close-x" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="create-reservation-form" novalidate>
+          <div class="modal-body">
+            <div id="create-res-alert" aria-live="polite"></div>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="create-res-guest" class="form-label"><span id="create-res-guest-label">Guest</span> <span class="text-danger">*</span></label>
+                <select id="create-res-guest" name="guestUserId" class="form-select" required></select>
+                <div class="invalid-feedback" id="create-res-guest-err">Please select a guest.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="create-res-room-type" class="form-label"><span id="create-res-room-type-label">Room Type</span> <span class="text-danger">*</span></label>
+                <select id="create-res-room-type" name="roomTypeId" class="form-select" required></select>
+                <div class="invalid-feedback" id="create-res-room-type-err">Please select a room type.</div>
+              </div>
+              <div class="col-12 col-md-8">
+                <label class="form-label" id="create-res-dates-label">Stay Dates</label>
+                <div id="create-res-date-picker"></div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="create-res-guests" class="form-label"><span id="create-res-guests-label">Number of Guests</span> <span class="text-danger">*</span></label>
+                <select id="create-res-guests" name="numberOfGuests" class="form-select" required></select>
+                <div class="invalid-feedback"></div>
+              </div>
+              <div class="col-12">
+                <label for="create-res-notes" class="form-label" id="create-res-notes-label">Special Requests / Notes</label>
+                <textarea id="create-res-notes" name="notes" rows="2" maxlength="300" class="form-control" placeholder="Optional arrival time or room preference"></textarea>
+                <div class="invalid-feedback"></div>
+              </div>
+              <div class="col-12">
+                <div id="create-res-summary" class="alert alert-light border small mb-0 d-none"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" id="create-res-cancel-btn" data-bs-dismiss="modal">Cancel</button>
+            <button id="create-res-submit-btn" type="submit" class="btn btn-primary">Create Reservation</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

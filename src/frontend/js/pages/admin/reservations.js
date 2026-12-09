@@ -1,5 +1,6 @@
 import { api } from '../../shared/api.js';
 import * as auth from '../../shared/auth.js';
+import { createDateRangePicker } from '../../shared/date-picker.js';
 import {
   formatGuestsLabel,
   formatNights,
@@ -14,6 +15,7 @@ import * as layout from '../../shared/layout.js';
 const elements = {
   pageTitle: document.getElementById('res-page-title'),
   pageSubtitle: document.getElementById('res-page-subtitle'),
+  createResBtn: document.getElementById('create-reservation-btn'),
   pageAlert: document.getElementById('page-alert'),
   tabRoomsLabel: document.getElementById('tab-rooms-label'),
   tabDiningLabel: document.getElementById('tab-dining-label'),
@@ -60,18 +62,108 @@ const elements = {
   paymentMethod: document.getElementById('payment-method'),
   paymentNotesLabel: document.getElementById('payment-notes-label'),
   paymentNotes: document.getElementById('payment-notes'),
-  paymentSubmitBtn: document.getElementById('payment-submit-btn')
+  paymentSubmitBtn: document.getElementById('payment-submit-btn'),
+  createModalEl: document.getElementById('create-reservation-modal'),
+  createModalTitle: document.getElementById('create-res-modal-title'),
+  createCloseX: document.getElementById('create-res-close-x'),
+  createForm: document.getElementById('create-reservation-form'),
+  createAlert: document.getElementById('create-res-alert'),
+  createGuestLabel: document.getElementById('create-res-guest-label'),
+  createGuest: document.getElementById('create-res-guest'),
+  createGuestErr: document.getElementById('create-res-guest-err'),
+  createRoomTypeLabel: document.getElementById('create-res-room-type-label'),
+  createRoomType: document.getElementById('create-res-room-type'),
+  createRoomTypeErr: document.getElementById('create-res-room-type-err'),
+  createDatesLabel: document.getElementById('create-res-dates-label'),
+  createDatePicker: document.getElementById('create-res-date-picker'),
+  createGuestsLabel: document.getElementById('create-res-guests-label'),
+  createGuests: document.getElementById('create-res-guests'),
+  createNotesLabel: document.getElementById('create-res-notes-label'),
+  createNotes: document.getElementById('create-res-notes'),
+  createSummary: document.getElementById('create-res-summary'),
+  createCancelBtn: document.getElementById('create-res-cancel-btn'),
+  createSubmitBtn: document.getElementById('create-res-submit-btn')
 };
 
 let detailsModal = null;
+let createModal = null;
+let createPicker = null;
 let activeReservationId = null;
 let cachedReservations = null;
 let cachedDining = null;
 let cachedModalState = null;
+let cachedGuests = null;
+let cachedRoomTypes = null;
+
+function toDateInput(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function renderGuestSelectOptions() {
+  if (!elements.createGuest || cachedGuests === null) return;
+  const current = elements.createGuest.value;
+  if (cachedGuests.length === 0) {
+    elements.createGuest.innerHTML = `<option value="">${ui.escapeHtml(t('admin.res.create.noGuests'))}</option>`;
+    return;
+  }
+  const optionsHtml = cachedGuests.map((g) => (
+    `<option value="${g.id}">${ui.escapeHtml(g.fullName)} (${ui.escapeHtml(g.email)})</option>`
+  )).join('');
+  elements.createGuest.innerHTML = `<option value="">${ui.escapeHtml(t('admin.res.create.selectGuest'))}</option>${optionsHtml}`;
+  if (current) elements.createGuest.value = current;
+}
+
+function renderRoomTypeSelectOptions() {
+  if (!elements.createRoomType || cachedRoomTypes === null) return;
+  const current = elements.createRoomType.value;
+  const optionsHtml = cachedRoomTypes.map((rt) => (
+    `<option value="${rt.id}">${ui.escapeHtml(localizeRoomTypeName(rt.name))} — ${ui.escapeHtml(ui.formatMoney(rt.pricePerNight))}</option>`
+  )).join('');
+  elements.createRoomType.innerHTML = optionsHtml;
+  if (current) elements.createRoomType.value = current;
+  updateCreateGuestsSelect();
+  updateCreateSummary();
+}
+
+function updateCreateGuestsSelect() {
+  if (!elements.createGuests || !cachedRoomTypes) return;
+  const selectedId = Number(elements.createRoomType?.value);
+  const rt = cachedRoomTypes.find((r) => r.id === selectedId) || cachedRoomTypes[0];
+  const maxGuests = rt?.maxGuests || 1;
+  const current = Number(elements.createGuests.value) || 1;
+  const clamped = Math.min(Math.max(1, current), maxGuests);
+  elements.createGuests.innerHTML = Array.from({ length: maxGuests }, (_, idx) => {
+    const n = idx + 1;
+    return `<option value="${n}">${ui.escapeHtml(formatGuestsLabel(n))}</option>`;
+  }).join('');
+  elements.createGuests.value = String(clamped);
+}
+
+function updateCreateSummary() {
+  if (!elements.createSummary || !cachedRoomTypes) return;
+  const selectedId = Number(elements.createRoomType?.value);
+  const rt = cachedRoomTypes.find((r) => r.id === selectedId);
+  const picked = createPicker ? createPicker.getDates() : { nights: 0 };
+  if (!rt || !picked.nights || picked.nights <= 0) {
+    elements.createSummary.classList.add('d-none');
+    elements.createSummary.textContent = '';
+    return;
+  }
+  const estimated = rt.pricePerNight * picked.nights;
+  elements.createSummary.textContent = t('admin.res.create.summary', {
+    nights: formatNights(picked.nights),
+    total: ui.formatMoney(estimated)
+  });
+  elements.createSummary.classList.remove('d-none');
+}
 
 function applyStaticLabels() {
   if (elements.pageTitle) elements.pageTitle.textContent = t('admin.res.title');
   if (elements.pageSubtitle) elements.pageSubtitle.textContent = t('admin.res.subtitle');
+  if (elements.createResBtn) elements.createResBtn.textContent = t('admin.res.newBtn');
   if (elements.tabRoomsLabel) elements.tabRoomsLabel.textContent = t('admin.res.tabRooms');
   if (elements.tabDiningLabel) elements.tabDiningLabel.textContent = t('admin.res.tabDining');
 
@@ -124,6 +216,25 @@ function applyStaticLabels() {
       opt.textContent = t(`admin.res.method.${opt.value}`);
     }
   }
+
+  if (elements.createModalTitle) elements.createModalTitle.textContent = t('admin.res.create.title');
+  if (elements.createCloseX) elements.createCloseX.setAttribute('aria-label', t('ui.close'));
+  if (elements.createGuestLabel) elements.createGuestLabel.textContent = t('admin.res.create.guestLabel');
+  if (elements.createGuestErr) elements.createGuestErr.textContent = t('admin.res.create.errGuest');
+  if (elements.createRoomTypeLabel) elements.createRoomTypeLabel.textContent = t('admin.res.create.roomTypeLabel');
+  if (elements.createRoomTypeErr) elements.createRoomTypeErr.textContent = t('admin.res.create.errRoomType');
+  if (elements.createDatesLabel) elements.createDatesLabel.textContent = t('admin.res.create.datesLabel');
+  if (elements.createGuestsLabel) elements.createGuestsLabel.textContent = t('admin.res.create.guestsCountLabel');
+  if (elements.createNotesLabel) elements.createNotesLabel.textContent = t('admin.res.create.notesLabel');
+  if (elements.createNotes) elements.createNotes.placeholder = t('admin.res.create.notesPlaceholder');
+  if (elements.createCancelBtn) elements.createCancelBtn.textContent = t('ui.cancel');
+  if (elements.createSubmitBtn) {
+    elements.createSubmitBtn.textContent = t('admin.res.create.submitBtn');
+    elements.createSubmitBtn.dataset.originalText = t('admin.res.create.submitBtn');
+  }
+
+  renderGuestSelectOptions();
+  renderRoomTypeSelectOptions();
 }
 
 async function init() {
@@ -143,8 +254,29 @@ async function init() {
     new window.bootstrap.Tab(elements.tabDiningBtn).show();
   }
 
-  if (window.bootstrap?.Modal && elements.modalElement) {
-    detailsModal = new window.bootstrap.Modal(elements.modalElement);
+  if (window.bootstrap?.Modal) {
+    if (elements.modalElement) {
+      detailsModal = new window.bootstrap.Modal(elements.modalElement);
+    }
+    if (elements.createModalEl) {
+      createModal = new window.bootstrap.Modal(elements.createModalEl);
+    }
+  }
+
+  if (elements.createDatePicker) {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    createPicker = createDateRangePicker({
+      container: elements.createDatePicker,
+      checkInName: 'checkInDate',
+      checkOutName: 'checkOutDate',
+      checkInValue: toDateInput(today),
+      checkOutValue: toDateInput(tomorrow),
+      compact: true,
+      maxNights: 30,
+      onChange: updateCreateSummary
+    });
   }
 
   applyStaticLabels();
@@ -165,9 +297,20 @@ async function init() {
 
   bindEvents();
   await Promise.all([loadReservations(), loadDiningReservations()]);
+
+  if (initialParams.get('new') === '1') {
+    await openCreateReservationModal();
+  }
 }
 
 function bindEvents() {
+  elements.createResBtn?.addEventListener('click', openCreateReservationModal);
+  elements.createRoomType?.addEventListener('change', () => {
+    updateCreateGuestsSelect();
+    updateCreateSummary();
+  });
+  elements.createForm?.addEventListener('submit', onCreateReservationSubmit);
+
   elements.filterForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     await loadReservations();
@@ -672,6 +815,82 @@ async function onDiningTableClick(event) {
     ui.showAlert(elements.pageAlert, 'danger', err.message || 'Could not update dining reservation.');
   } finally {
     ui.setButtonBusy(button, false);
+  }
+}
+
+async function openCreateReservationModal() {
+  if (!elements.createModalEl) return;
+  elements.createAlert.innerHTML = '';
+  ui.clearFieldErrors(elements.createForm);
+  elements.createForm.classList.remove('was-validated');
+  elements.createForm.reset();
+  createPicker?.clearError();
+
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  createPicker?.setDates(toDateInput(today), toDateInput(tomorrow));
+
+  createModal?.show();
+
+  try {
+    const [guests, roomTypes] = await Promise.all([
+      cachedGuests ? Promise.resolve(cachedGuests) : api.get('users/guests'),
+      cachedRoomTypes ? Promise.resolve(cachedRoomTypes) : api.get('room-types')
+    ]);
+    cachedGuests = Array.isArray(guests) ? guests : [];
+    cachedRoomTypes = Array.isArray(roomTypes) ? roomTypes : [];
+    renderGuestSelectOptions();
+    renderRoomTypeSelectOptions();
+  } catch (err) {
+    ui.showAlert(elements.createAlert, 'danger', err.message || 'Could not load guests or room types.');
+  }
+}
+
+async function onCreateReservationSubmit(event) {
+  event.preventDefault();
+  elements.createAlert.innerHTML = '';
+  ui.clearFieldErrors(elements.createForm);
+  createPicker?.clearError();
+  elements.createForm.classList.add('was-validated');
+
+  const picked = createPicker ? createPicker.getDates() : { checkIn: '', checkOut: '' };
+  if (!picked.checkIn || !picked.checkOut || picked.checkOut <= picked.checkIn) {
+    createPicker?.setError(t('picker.selectCheckOut'));
+    return;
+  }
+
+  if (!elements.createForm.checkValidity()) {
+    return;
+  }
+
+  const payload = {
+    guestUserId: Number(elements.createGuest.value),
+    roomTypeId: Number(elements.createRoomType.value),
+    checkInDate: picked.checkIn,
+    checkOutDate: picked.checkOut,
+    numberOfGuests: Number(elements.createGuests.value),
+    notes: elements.createNotes.value.trim() || null
+  };
+
+  ui.setButtonBusy(elements.createSubmitBtn, true);
+
+  try {
+    const created = await api.post('reservations', payload);
+    createModal?.hide();
+    ui.toast('success', t('admin.res.create.success', { code: created.reservationCode }));
+    await loadReservations();
+  } catch (err) {
+    ui.showAlert(elements.createAlert, 'danger', err.message || 'Could not create reservation.');
+    if (err.errors) {
+      ui.showFieldErrors(elements.createForm, err.errors);
+      const dateErr = err.errors.checkOutDate || err.errors.checkInDate;
+      if (dateErr) {
+        createPicker?.setError(Array.isArray(dateErr) ? dateErr.join(' ') : String(dateErr));
+      }
+    }
+  } finally {
+    ui.setButtonBusy(elements.createSubmitBtn, false);
   }
 }
 

@@ -98,7 +98,8 @@ function renderReservations(reservations) {
     const code = ui.escapeHtml(res.reservationCode);
     const roomNum = ui.escapeHtml(res.room?.roomNumber ?? '');
     const loc = localizeRoomType({ name: res.room?.roomTypeName ?? '' });
-    const canCancel = res.status === 'Confirmed' && res.checkInDate > todayIso;
+    const checkInIso = String(res.checkInDate || '').slice(0, 10);
+    const canCancel = res.status === 'Confirmed' && (auth.isStaff() || checkInIso >= todayIso);
 
     const actionHtml = canCancel
       ? `<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel" data-id="${res.id}" data-code="${code}">${ui.escapeHtml(t('myRes.cancelBtn'))}</button>`
@@ -114,6 +115,7 @@ function renderReservations(reservations) {
         <td>${ui.escapeHtml(ui.formatDate(res.checkInDate))}</td>
         <td>${ui.escapeHtml(ui.formatDate(res.checkOutDate))}</td>
         <td>${ui.statusBadge(res.status)}</td>
+        <td class="notes-cell">${ui.escapeHtml(res.notes || '-')}</td>
         <td class="text-end tabular-nums">${ui.escapeHtml(ui.formatMoney(res.totalPrice))}</td>
         <td class="text-end tabular-nums">${ui.escapeHtml(ui.formatMoney(res.totalPaid))}</td>
         <td class="text-end tabular-nums fw-semibold">${ui.escapeHtml(ui.formatMoney(res.balance))}</td>
@@ -134,6 +136,7 @@ function renderReservations(reservations) {
                 <th scope="col">${ui.escapeHtml(t('myRes.col.checkIn'))}</th>
                 <th scope="col">${ui.escapeHtml(t('myRes.col.checkOut'))}</th>
                 <th scope="col">${ui.escapeHtml(t('myRes.col.status'))}</th>
+                <th scope="col">${ui.escapeHtml(t('myRes.col.notes'))}</th>
                 <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.total'))}</th>
                 <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.paid'))}</th>
                 <th scope="col" class="text-end">${ui.escapeHtml(t('myRes.col.balance'))}</th>
@@ -175,7 +178,7 @@ function renderDiningReservations(items) {
         <td class="tabular-nums">${ui.escapeHtml(item.reservationTime)}</td>
         <td class="text-end tabular-nums">${item.partySize}</td>
         <td>${ui.statusBadge(item.status)}</td>
-        <td>${ui.escapeHtml(item.notes || '-')}</td>
+        <td class="notes-cell">${ui.escapeHtml(item.notes || '-')}</td>
         <td class="text-end">${actionHtml}</td>
       </tr>
     `;

@@ -82,6 +82,25 @@ public class ReservationQueryTests
         Assert.Equal("HTL-AAA234", item.ReservationCode);
     }
 
+    [Fact]
+    public async Task GetMyAsync_ReservationWithNotes_ReturnsNotesInDto()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        await SeedBaseAsync(db);
+        var res = BuildReservation(1, "HTL-NOT123", 1, 1, Today.AddDays(1), Today.AddDays(3), ReservationStatus.Confirmed, Today.ToDateTime(new TimeOnly(9, 0)));
+        res.Notes = "High floor and extra pillows";
+        db.Reservations.Add(res);
+        await db.SaveChangesAsync();
+
+        // Act
+        var result = await service.GetMyAsync(Guest1.Id);
+
+        // Assert
+        var item = Assert.Single(result);
+        Assert.Equal("High floor and extra pillows", item.Notes);
+    }
+
     // TC-RQ-02
     [Fact]
     public async Task GetMyAsync_MultipleReservations_ReturnsNewestFirst()

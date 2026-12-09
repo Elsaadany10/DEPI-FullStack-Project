@@ -8,6 +8,7 @@ const elements = {
   title: document.getElementById('dashboard-title'),
   dateSubtitle: document.getElementById('dashboard-date-subtitle'),
   refreshBtn: document.getElementById('refresh-dashboard-btn'),
+  newResLink: document.getElementById('new-reservation-link'),
   manageResLink: document.getElementById('manage-reservations-link'),
   viewRoomsLink: document.getElementById('view-rooms-link'),
   alert: document.getElementById('page-alert'),
@@ -56,6 +57,7 @@ function setShortcutContent(el, iconSvg, text) {
 function applyStaticLabels() {
   if (elements.title) elements.title.textContent = t('admin.dashboard.title');
   if (elements.refreshBtn) elements.refreshBtn.textContent = t('admin.refresh');
+  if (elements.newResLink) elements.newResLink.textContent = t('admin.res.newBtn');
   if (elements.manageResLink) elements.manageResLink.textContent = t('admin.dashboard.manageReservations');
   if (elements.viewRoomsLink) elements.viewRoomsLink.textContent = t('admin.dashboard.viewRooms');
 

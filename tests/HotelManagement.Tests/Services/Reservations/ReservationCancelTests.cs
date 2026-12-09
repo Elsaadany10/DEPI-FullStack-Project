@@ -86,11 +86,33 @@ public class ReservationCancelTests
 
     // TC-RX-02*
     [Fact]
-    public async Task CancelAsync_GuestCancelsOnCheckInDate_ThrowsValidationException()
+    public async Task CancelAsync_GuestCancelsConfirmedOnCheckInDate_SetsCancelledAndFreesRoom()
     {
         // Arrange
         var (service, db) = CreateSut();
         await SeedReservationAsync(db, guestId: 1, checkInDate: Today, status: ReservationStatus.Confirmed);
+
+        // Act
+        var result = await service.CancelAsync(1, Guest1);
+        var rebooked = await service.CreateAsync(new CreateReservationRequest
+        {
+            RoomTypeId = 1,
+            CheckInDate = Today,
+            CheckOutDate = Today.AddDays(2),
+            NumberOfGuests = 2
+        }, Guest2);
+
+        // Assert
+        Assert.Equal(ReservationStatus.Cancelled, result.Status);
+        Assert.Equal("103", rebooked.Room.RoomNumber);
+    }
+
+    [Fact]
+    public async Task CancelAsync_GuestCancelsAfterCheckInDatePassed_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, db) = CreateSut();
+        await SeedReservationAsync(db, guestId: 1, checkInDate: Today.AddDays(-1), status: ReservationStatus.Confirmed);
 
         // Act & Assert
         await Assert.ThrowsAsync<ValidationException>(() => service.CancelAsync(1, Guest1));

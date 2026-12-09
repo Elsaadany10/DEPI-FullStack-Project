@@ -20,10 +20,13 @@ public class DiningReservationsController : ControllerBase
     }
 
     [HttpPost]
-    [AllowAnonymous]
+    [Authorize(Policy = Policies.GuestUp)]
     public async Task<ActionResult<DiningReservationDto>> Create([FromBody] CreateDiningReservationRequest request)
     {
-        var result = await _diningService.CreateAsync(request, User.ToCurrentUser());
+        var currentUser = User.ToCurrentUser()
+            ?? throw new UnauthorizedException("Authentication is required.");
+
+        var result = await _diningService.CreateAsync(request, currentUser);
         return StatusCode(StatusCodes.Status201Created, result);
     }
 

@@ -39,6 +39,34 @@ public class ReservationService : IReservationService
         // BR-01, BR-02, BR-03
         BookingRules.ValidateStayDates(request.CheckInDate, request.CheckOutDate, _clock.Today);
 
+        var targetGuestUserId = currentUser.Id;
+        if (request.GuestUserId.HasValue)
+        {
+            if (!currentUser.IsStaff && request.GuestUserId.Value != currentUser.Id)
+            {
+                throw new ForbiddenException("Only staff can create a reservation for another guest.");
+            }
+
+            targetGuestUserId = request.GuestUserId.Value;
+        }
+
+        var targetGuest = await _db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == targetGuestUserId);
+
+        if (request.GuestUserId.HasValue)
+        {
+            if (targetGuest is null)
+            {
+                throw new NotFoundException("Guest user not found.");
+            }
+
+            if (!targetGuest.IsActive)
+            {
+                throw new ValidationException("Cannot create a reservation for an inactive user.");
+            }
+        }
+
         // BR-17: Critical section prevents double booking in a single API instance.
         await BookingLock.WaitAsync();
         try
@@ -115,7 +143,7 @@ public class ReservationService : IReservationService
             var reservation = new Reservation
             {
                 ReservationCode = code,
-                GuestUserId = currentUser.Id,
+                GuestUserId = targetGuestUserId,
                 RoomId = assignedRoom.Id,
                 CheckInDate = request.CheckInDate,
                 CheckOutDate = request.CheckOutDate,
@@ -129,10 +157,6 @@ public class ReservationService : IReservationService
 
             _db.Reservations.Add(reservation);
             await _db.SaveChangesAsync();
-
-            var guest = await _db.Users
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Id == currentUser.Id);
 
             return new ReservationDto
             {
@@ -158,10 +182,10 @@ public class ReservationService : IReservationService
                 },
                 Guest = new GuestSummaryDto
                 {
-                    Id = guest?.Id ?? currentUser.Id,
-                    FullName = guest?.FullName ?? string.Empty,
-                    Email = guest?.Email ?? currentUser.Email,
-                    Phone = guest?.Phone
+                    Id = targetGuest?.Id ?? targetGuestUserId,
+                    FullName = targetGuest?.FullName ?? string.Empty,
+                    Email = targetGuest?.Email ?? (targetGuestUserId == currentUser.Id ? currentUser.Email : string.Empty),
+                    Phone = targetGuest?.Phone
                 }
             };
         }
@@ -271,10 +295,10 @@ public class ReservationService : IReservationService
             throw new ValidationException("Only a Confirmed reservation can be cancelled.");
         }
 
-        // BR-09 / A6: Guest can cancel only before check-in date; staff can cancel any Confirmed reservation.
-        if (!currentUser.IsStaff && _clock.Today >= reservation.CheckInDate)
+        // BR-09: Guest can cancel their own Confirmed reservation on or before check-in date; staff can cancel any Confirmed reservation.
+        if (!currentUser.IsStaff && _clock.Today > reservation.CheckInDate)
         {
-            throw new ValidationException("Guests cannot cancel on or after the check-in date. Please contact the hotel.");
+            throw new ValidationException("Guests cannot cancel after the check-in date has passed. Please contact the hotel.");
         }
 
         // BR-23 / A9: Existing payments stay recorded; no refund logic.

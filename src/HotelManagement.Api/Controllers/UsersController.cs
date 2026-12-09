@@ -10,7 +10,6 @@ namespace HotelManagement.Api.Controllers;
 
 [ApiController]
 [Route("api/users")]
-[Authorize(Policy = Policies.AdminOnly)]
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
@@ -21,6 +20,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<IReadOnlyList<UserDto>>> List(
         [FromQuery] UserRole? role,
         [FromQuery] bool? isActive)
@@ -29,7 +29,16 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("guests")]
+    [Authorize(Policy = Policies.StaffOnly)]
+    public async Task<ActionResult<IReadOnlyList<UserDto>>> ListActiveGuests()
+    {
+        var result = await _userService.ListAsync(UserRole.Guest, true);
+        return Ok(result);
+    }
+
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<UserDto>> Create([FromBody] CreateStaffRequest request)
     {
         var result = await _userService.CreateStaffAsync(request);
@@ -37,6 +46,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<UserDto>> Update(int id, [FromBody] UpdateUserRequest request)
     {
         var currentUser = User.ToCurrentUser()
