@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Mail;
 using System.Net.Mime;
+using System.Text;
 using Microsoft.Extensions.Options;
 
 namespace HotelManagement.Api.Services.Email;
@@ -48,16 +49,7 @@ public class SmtpEmailSender : IEmailSender
             return;
         }
 
-        using var message = new MailMessage
-        {
-            From = new MailAddress(_settings.FromAddress, _settings.FromName),
-            Subject = subject,
-            Body = htmlBody,
-            IsBodyHtml = true
-        };
-        message.To.Add(new MailAddress(toEmail));
-        message.AlternateViews.Add(
-            AlternateView.CreateAlternateViewFromString(plainTextBody, null, MediaTypeNames.Text.Plain));
+        using var message = BuildMailMessage(toEmail, subject, htmlBody, plainTextBody);
 
         using var client = new SmtpClient(_settings.SmtpHost!.Trim(), _settings.SmtpPort)
         {
@@ -71,5 +63,38 @@ public class SmtpEmailSender : IEmailSender
         }
 
         await client.SendMailAsync(message, cancellationToken);
+    }
+
+    internal MailMessage BuildMailMessage(
+        string toEmail,
+        string subject,
+        string htmlBody,
+        string plainTextBody)
+    {
+        var message = new MailMessage
+        {
+            From = new MailAddress(_settings.FromAddress, _settings.FromName),
+            Subject = subject,
+            SubjectEncoding = Encoding.UTF8,
+            BodyEncoding = Encoding.UTF8,
+            IsBodyHtml = true
+        };
+        message.To.Add(new MailAddress(toEmail));
+
+        if (!string.IsNullOrWhiteSpace(plainTextBody))
+        {
+            // RFC 2046 §5.1.4: plain-text fallback first, preferred styled HTML part last.
+            message.Body = string.Empty;
+            message.AlternateViews.Add(
+                AlternateView.CreateAlternateViewFromString(plainTextBody, Encoding.UTF8, MediaTypeNames.Text.Plain));
+            message.AlternateViews.Add(
+                AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+        }
+        else
+        {
+            message.Body = htmlBody;
+        }
+
+        return message;
     }
 }

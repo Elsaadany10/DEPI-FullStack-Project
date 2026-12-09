@@ -189,35 +189,45 @@ public class OtpService : IOtpService
         {
             var subject = "Nile View Hotel — Verify Your Account";
             var plain = $"Hello {fullName},\n\nYour Nile View Hotel verification code is: {code}\nThis code expires in {DefaultExpiryMinutes} minutes.\n\nIf you did not create an account, please ignore this email.";
-            var html = $@"
-                <div style=""font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1A202C;"">
-                  <div style=""background: #0F233C; color: #FFFFFF; padding: 20px 24px; border-bottom: 3px solid #C8A25A;"">
-                    <h2 style=""margin: 0; font-size: 20px;"">Nile View Hotel</h2>
-                  </div>
-                  <div style=""padding: 24px; background: #FFFFFF; border: 1px solid #E6E0D4;"">
-                    <p>Hello {safeName},</p>
-                    <p>Thank you for registering with Nile View Hotel. Please enter the 6-digit code below to verify your email address:</p>
-                    <div style=""margin: 20px 0; padding: 14px; text-align: center; background: #FAF8F4; border: 1px solid #C8A25A; border-radius: 6px; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0F233C;"">{code}</div>
-                    <p style=""font-size: 13px; color: #5B6573;"">This code expires in {DefaultExpiryMinutes} minutes.</p>
-                  </div>
-                </div>";
+            var html = $@"<!DOCTYPE html>
+<html lang=""en"">
+<head><meta charset=""UTF-8""></head>
+<body style=""margin: 0; padding: 24px; background: #FAF8F4; font-family: 'Segoe UI', Arial, sans-serif; color: #1A202C;"">
+  <div style=""max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 8px; overflow: hidden;"">
+    <div style=""background: #0F233C; color: #FFFFFF; padding: 20px 24px; border-bottom: 3px solid #C8A25A;"">
+      <h2 style=""margin: 0; font-size: 20px;"">Nile View Hotel</h2>
+    </div>
+    <div style=""padding: 24px;"">
+      <p style=""margin-top: 0;"">Hello {safeName},</p>
+      <p>Thank you for registering with Nile View Hotel. Please enter the 6-digit code below to verify your email address:</p>
+      <div style=""margin: 20px 0; padding: 14px; text-align: center; background: #FAF8F4; border: 1px solid #C8A25A; border-radius: 6px; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0F233C;"">{code}</div>
+      <p style=""font-size: 13px; color: #5B6573; margin-bottom: 0;"">This code expires in {DefaultExpiryMinutes} minutes.</p>
+    </div>
+  </div>
+</body>
+</html>";
             return (subject, html, plain);
         }
 
         var resetSubject = "Nile View Hotel — Password Reset Code";
         var resetPlain = $"Hello {fullName},\n\nYour Nile View Hotel password reset code is: {code}\nThis code expires in {DefaultExpiryMinutes} minutes.\n\nIf you did not request a password reset, you can safely ignore this email.";
-        var resetHtml = $@"
-            <div style=""font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1A202C;"">
-              <div style=""background: #0F233C; color: #FFFFFF; padding: 20px 24px; border-bottom: 3px solid #C8A25A;"">
-                <h2 style=""margin: 0; font-size: 20px;"">Nile View Hotel</h2>
-              </div>
-              <div style=""padding: 24px; background: #FFFFFF; border: 1px solid #E6E0D4;"">
-                <p>Hello {safeName},</p>
-                <p>We received a request to reset your password. Enter the 6-digit verification code below to continue:</p>
-                <div style=""margin: 20px 0; padding: 14px; text-align: center; background: #FAF8F4; border: 1px solid #C8A25A; border-radius: 6px; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0F233C;"">{code}</div>
-                <p style=""font-size: 13px; color: #5B6573;"">This code expires in {DefaultExpiryMinutes} minutes. Do not share this code with anyone.</p>
-              </div>
-            </div>";
+        var resetHtml = $@"<!DOCTYPE html>
+<html lang=""en"">
+<head><meta charset=""UTF-8""></head>
+<body style=""margin: 0; padding: 24px; background: #FAF8F4; font-family: 'Segoe UI', Arial, sans-serif; color: #1A202C;"">
+  <div style=""max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 8px; overflow: hidden;"">
+    <div style=""background: #0F233C; color: #FFFFFF; padding: 20px 24px; border-bottom: 3px solid #C8A25A;"">
+      <h2 style=""margin: 0; font-size: 20px;"">Nile View Hotel</h2>
+    </div>
+    <div style=""padding: 24px;"">
+      <p style=""margin-top: 0;"">Hello {safeName},</p>
+      <p>We received a request to reset your password. Enter the 6-digit verification code below to continue:</p>
+      <div style=""margin: 20px 0; padding: 14px; text-align: center; background: #FAF8F4; border: 1px solid #C8A25A; border-radius: 6px; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0F233C;"">{code}</div>
+      <p style=""font-size: 13px; color: #5B6573; margin-bottom: 0;"">This code expires in {DefaultExpiryMinutes} minutes. Do not share this code with anyone.</p>
+    </div>
+  </div>
+</body>
+</html>";
         return (resetSubject, resetHtml, resetPlain);
     }
 }
